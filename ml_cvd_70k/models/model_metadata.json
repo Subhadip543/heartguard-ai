@@ -1,0 +1,223 @@
+{
+  "model_name": "HistGradientBoostingClassifier",
+  "model_version": "1.0.0",
+  "model_family": "Gradient Boosted Decision Trees",
+  "artifact_relative_path": "models/hist_gradient_boosting.joblib",
+  "artifact_sha256": "f7aafc5f570dd44a83c34a30157f39f5b68018c4dc2a1d45f11596d6f9d18c2d",
+  "artifact_size_bytes": 410090,
+  "status": "frozen_champion",
+  "locked_decision_threshold": 0.50,
+  "target_definition": "Dataset target class 1 (cardio=1) in Kaggle Cardiovascular Disease dataset",
+  "framework": {
+    "name": "scikit-learn",
+    "version": "1.9.1",
+    "python_version": "3.13.7"
+  },
+  "dataset": {
+    "name": "Kaggle Cardiovascular Disease Dataset (cardio_train.csv)",
+    "total_records": 70000,
+    "target_feature": "cardio",
+    "splits": {
+      "train_samples": 49000,
+      "train_ratio": 0.70,
+      "validation_samples": 10500,
+      "validation_ratio": 0.15,
+      "test_samples": 10500,
+      "test_ratio": 0.15,
+      "split_random_state": 42
+    }
+  },
+  "input_schema": {
+    "required_features": [
+      {
+        "name": "age",
+        "type": "float",
+        "unit": "years",
+        "required": true,
+        "valid_domain": [18.0, 120.0],
+        "conversion_rule": "If raw age > 120, treat as days and divide by 365.25"
+      },
+      {
+        "name": "gender",
+        "type": "integer",
+        "required": true,
+        "allowed_values": [1, 2],
+        "value_meaning": "1: Female coding, 2: Male coding",
+        "encoding": "OneHotEncoder(drop='if_binary', handle_unknown='ignore')"
+      },
+      {
+        "name": "height",
+        "type": "float",
+        "unit": "cm",
+        "required": false,
+        "valid_domain": [120.0, 220.0],
+        "invalidation_policy": "Values outside [120, 220] or null set to NaN for training median imputation (165.0 cm)"
+      },
+      {
+        "name": "weight",
+        "type": "float",
+        "unit": "kg",
+        "required": false,
+        "valid_domain": [30.0, 250.0],
+        "invalidation_policy": "Values outside [30, 250] or null set to NaN for training median imputation (72.0 kg)"
+      },
+      {
+        "name": "ap_hi",
+        "type": "float",
+        "unit": "mmHg",
+        "required": false,
+        "valid_domain": [70.0, 250.0],
+        "invalidation_policy": "Values outside [70, 250] or null set to NaN for training median imputation (120.0 mmHg)"
+      },
+      {
+        "name": "ap_lo",
+        "type": "float",
+        "unit": "mmHg",
+        "required": false,
+        "valid_domain": [40.0, 150.0],
+        "invalidation_policy": "Values outside [40, 150] or null set to NaN for training median imputation (80.0 mmHg)"
+      },
+      {
+        "name": "cholesterol",
+        "type": "integer",
+        "required": true,
+        "allowed_values": [1, 2, 3],
+        "value_meaning": "1: Normal, 2: Above Normal, 3: Well Above Normal"
+      },
+      {
+        "name": "gluc",
+        "type": "integer",
+        "required": true,
+        "allowed_values": [1, 2, 3],
+        "value_meaning": "1: Normal, 2: Above Normal, 3: Well Above Normal"
+      },
+      {
+        "name": "smoke",
+        "type": "integer",
+        "required": true,
+        "allowed_values": [0, 1],
+        "value_meaning": "0: Non-smoker, 1: Smoker"
+      },
+      {
+        "name": "alco",
+        "type": "integer",
+        "required": true,
+        "allowed_values": [0, 1],
+        "value_meaning": "0: Non-drinker, 1: Drinker"
+      },
+      {
+        "name": "active",
+        "type": "integer",
+        "required": true,
+        "allowed_values": [0, 1],
+        "value_meaning": "0: Physically inactive, 1: Physically active"
+      }
+    ],
+    "derived_features": [
+      {
+        "name": "bmi",
+        "type": "float",
+        "unit": "kg/m^2",
+        "formula": "weight / (height / 100)^2",
+        "imputation_median": 26.398
+      },
+      {
+        "name": "pulse_pressure",
+        "type": "float",
+        "unit": "mmHg",
+        "formula": "ap_hi - ap_lo",
+        "imputation_median": 40.0
+      },
+      {
+        "name": "map",
+        "type": "float",
+        "unit": "mmHg",
+        "formula": "(ap_hi + 2 * ap_lo) / 3",
+        "imputation_median": 93.333
+      }
+    ],
+    "pipeline_feature_names_in": [
+      "age",
+      "gender",
+      "height",
+      "weight",
+      "ap_hi",
+      "ap_lo",
+      "cholesterol",
+      "gluc",
+      "smoke",
+      "alco",
+      "active",
+      "bmi",
+      "pulse_pressure",
+      "map"
+    ]
+  },
+  "hyperparameters": {
+    "loss": "log_loss",
+    "learning_rate": 0.05,
+    "max_iter": 120,
+    "max_depth": 5,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 40,
+    "l2_regularization": 2.0,
+    "early_stopping": "auto",
+    "validation_fraction": 0.1,
+    "n_iter_no_change": 10,
+    "random_state": 42
+  },
+  "performance": {
+    "validation_metrics": {
+      "sample_size": 10500,
+      "roc_auc": 0.79721,
+      "accuracy": 0.72971,
+      "balanced_accuracy": 0.72969,
+      "precision": 0.75036,
+      "recall": 0.68801,
+      "specificity": 0.77137,
+      "f1_score": 0.71784,
+      "brier_score": 0.18283,
+      "log_loss": 0.54600,
+      "ece_quantile_10": 0.00509,
+      "calibration_slope": 1.00491,
+      "calibration_intercept": 0.00261
+    },
+    "held_out_test_metrics": {
+      "sample_size": 10500,
+      "execution_id": "7bf07a6c-8e77-42e9-a6b1-ff23f7072939",
+      "roc_auc": 0.79288,
+      "roc_auc_ci95": [0.78421, 0.80157],
+      "pr_auc": 0.77824,
+      "pr_auc_ci95": [0.76614, 0.79035],
+      "accuracy": 0.72771,
+      "accuracy_ci95": [0.71905, 0.73620],
+      "balanced_accuracy": 0.72769,
+      "balanced_accuracy_ci95": [0.71894, 0.73626],
+      "precision": 0.75031,
+      "precision_ci95": [0.73888, 0.76267],
+      "recall": 0.68210,
+      "recall_ci95": [0.66877, 0.69564],
+      "specificity": 0.77327,
+      "specificity_ci95": [0.76255, 0.78498],
+      "f1_score": 0.71459,
+      "f1_score_ci95": [0.70399, 0.72495],
+      "brier_score": 0.18435,
+      "brier_score_ci95": [0.18062, 0.18820],
+      "log_loss": 0.55007,
+      "log_loss_ci95": [0.54119, 0.55919],
+      "ece_quantile_10": 0.00682,
+      "calibration_slope": 0.99667,
+      "calibration_intercept": -0.00122,
+      "delta_roc_auc_observed": -0.00433,
+      "delta_roc_auc_ci95": [-0.01584, 0.00734]
+    }
+  },
+  "baseline_integrity_hashes": {
+    "data/raw/cardio_train.csv": "21a705d23381b0dfd6a6416da701b490744f1fc3b47e9ff3db3968c420ffa10c",
+    "data/processed/split_indices.joblib": "3c5c5e3bae591d8098593c11440615501faa09b4ede99bd32d1d7b26b17e202a",
+    "models/hist_gradient_boosting.joblib": "f7aafc5f570dd44a83c34a30157f39f5b68018c4dc2a1d45f11596d6f9d18c2d",
+    "models/experimental_hist_gradient_boosting_calibrated_sigmoid.joblib": "1de84c32d3ce9f130878fbcdebec9365aacb6518a5b1f863a83c6b12f729cdf3",
+    "models/experimental_hist_gradient_boosting_calibrated_isotonic.joblib": "f155197d6f71c721d85adf075407057821c6612bc82c89944ac1eae3ff737b51"
+  },
+  "disclaimer": "HeartGuard AI is an academic research prototype developed for educational and exploratory evaluation. Predictions reflect the empirical probability of dataset target class 1 (cardio=1) in the Kaggle Cardiovascular Disease dataset. They are not intended for clinical diagnosis, patient triage, medical decision-making, or replacement of professional medical consultation."
+}

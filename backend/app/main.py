@@ -6,6 +6,7 @@ from sqlalchemy import inspect, text
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.db.session import engine
+from app.services.cvd_prediction_service import cvd_prediction_service
 
 
 @asynccontextmanager
@@ -35,6 +36,18 @@ async def lifespan(app: FastAPI):
                         )
     except Exception:
         pass
+
+    # Initialize frozen 70k CVD predictor singleton once on startup
+    try:
+        cvd_prediction_service.initialize()
+        app.state.cvd_predictor = (
+            cvd_prediction_service.get_predictor()
+            if cvd_prediction_service.is_available
+            else None
+        )
+    except Exception:
+        app.state.cvd_predictor = None
+
     yield
 
 

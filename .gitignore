@@ -94,3 +94,33 @@ ml/experiments/*
 
 ml/reports/*
 !ml/reports/.gitkeep
+
+# New 70K Cardiovascular Disease ML project
+
+ml_cvd_70k/.venv/
+
+# Raw and processed datasets (strictly excluded)
+ml_cvd_70k/data/raw/*
+!ml_cvd_70k/data/raw/.gitkeep
+
+ml_cvd_70k/data/processed/*
+!ml_cvd_70k/data/processed/.gitkeep
+
+# Exploratory notebooks (strictly excluded)
+ml_cvd_70k/notebooks/*
+
+# Evaluation reports, lockfiles, figures, and audit metrics (strictly excluded)
+ml_cvd_70k/reports/*
+!ml_cvd_70k/reports/.gitkeep
+
+# Model artifacts: exclude training/baseline/calibrated models; track only frozen champion, metadata, and card
+ml_cvd_70k/models/*
+!ml_cvd_70k/models/.gitkeep
+!ml_cvd_70k/models/hist_gradient_boosting.joblib
+!ml_cvd_70k/models/model_metadata.json
+!ml_cvd_70k/models/MODEL_CARD.md
+
+# Cache and temporary files
+ml_cvd_70k/**/__pycache__/
+ml_cvd_70k/**/*.pyc
+ml_cvd_70k/**/.ipynb_checkpoints/

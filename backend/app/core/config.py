@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     SMTP_FROM_EMAIL: str = "noreply@heartguard.ai"
     SMTP_TLS: bool = True
 
+    # ML CVD 70k configuration
+    ML_CVD_DIR: Path = _BASE_DIR.parent / "ml_cvd_70k"
+    ML_CVD_MODEL_PATH: Path = _BASE_DIR.parent / "ml_cvd_70k" / "models" / "hist_gradient_boosting.joblib"
+
     @property
     def effective_gemini_api_key(self) -> str | None:
         return self.GEMINI_API_KEY or self.GOOGLE_API_KEY
