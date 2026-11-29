@@ -148,9 +148,15 @@ export default function History() {
     if (!hasToken) return;
 
     let cancelled = false;
+    const controller = new AbortController();
+    const tokenAtStart = getAuthToken();
     async function loadInitialCvd() {
       try {
-        const data = await getCvdHistory({ limit: PAGE_SIZE, offset: 0 });
+        const data = await getCvdHistory({
+          limit: PAGE_SIZE,
+          offset: 0,
+          signal: controller.signal,
+        });
         if (!cancelled) {
           setCvdItems(data.assessments || []);
           setCvdTotal(data.total || 0);
@@ -158,9 +164,9 @@ export default function History() {
           setCvdError("");
         }
       } catch (err) {
-        if (cancelled) return;
+        if (cancelled || err?.name === "AbortError") return;
         if (err instanceof CvdApiError && err.isAuthError) {
-          clearAuthSession();
+          clearAuthSession({ expectedToken: tokenAtStart });
           setAuthLost(true);
         } else {
           setCvdError(
@@ -177,6 +183,7 @@ export default function History() {
     loadInitialCvd();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [hasToken]);
 
@@ -198,6 +205,7 @@ export default function History() {
   }
 
   const fetchCvdPage = async (nextOffset) => {
+    const tokenAtStart = getAuthToken();
     setCvdLoading(true);
     setCvdError("");
     try {
@@ -210,7 +218,7 @@ export default function History() {
       setCvdOffset(data.offset ?? nextOffset);
     } catch (err) {
       if (err instanceof CvdApiError && err.isAuthError) {
-        clearAuthSession();
+        clearAuthSession({ expectedToken: tokenAtStart });
         setAuthLost(true);
       } else {
         setCvdError(err?.message || "Failed to fetch assessment history page.");
@@ -225,6 +233,7 @@ export default function History() {
       return cvdDetailsById[assessmentId];
     }
 
+    const tokenAtStart = getAuthToken();
     setCvdDetailLoading((prev) => ({ ...prev, [assessmentId]: true }));
     setCvdDetailError((prev) => ({ ...prev, [assessmentId]: "" }));
 
@@ -234,7 +243,7 @@ export default function History() {
       return detail;
     } catch (err) {
       if (err instanceof CvdApiError && err.isAuthError) {
-        clearAuthSession();
+        clearAuthSession({ expectedToken: tokenAtStart });
         setAuthLost(true);
       } else {
         const message =

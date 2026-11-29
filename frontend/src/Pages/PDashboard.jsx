@@ -27,9 +27,11 @@ import {
 import {
   CvdApiError,
   clearAuthSession,
+  getAuthToken,
   getCurrentAuthPatient,
   getCvdHistory,
 } from "../api/cvdClient";
+import { updateStoredPatient } from "../api/authSession";
 import "./PDashboard.css";
 
 function PDashboard() {
@@ -55,9 +57,10 @@ function PDashboard() {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
 
     const fetchDashboard = async () => {
-      const token = sessionStorage.getItem("heartcareToken");
+      const token = getAuthToken();
 
       if (!token) {
         navigate("/login", { replace: true });
@@ -67,10 +70,11 @@ function PDashboard() {
       try {
         let patientData;
         try {
-          patientData = await getCurrentAuthPatient();
+          patientData = await getCurrentAuthPatient({ signal: controller.signal });
         } catch (err) {
+          if (cancelled || err?.name === "AbortError") return;
           if (err instanceof CvdApiError && err.isAuthError) {
-            clearAuthSession();
+            clearAuthSession({ expectedToken: token });
             navigate("/login", { replace: true });
             return;
           }
@@ -80,21 +84,23 @@ function PDashboard() {
         if (cancelled) return;
 
         setPatient(patientData);
-        sessionStorage.setItem(
-          "heartcarePatient",
-          JSON.stringify(patientData)
-        );
+        updateStoredPatient(patientData);
 
         // Fetch recent saved 70K CVD assessments for this patient.
         try {
-          const historyData = await getCvdHistory({ limit: 5, offset: 0 });
+          const historyData = await getCvdHistory({
+            limit: 5,
+            offset: 0,
+            signal: controller.signal,
+          });
           if (!cancelled) {
             setAssessments(historyData.assessments || []);
             setTotal(historyData.total || 0);
           }
         } catch (err) {
+          if (cancelled || err?.name === "AbortError") return;
           if (err instanceof CvdApiError && err.isAuthError) {
-            clearAuthSession();
+            clearAuthSession({ expectedToken: token });
             navigate("/login", { replace: true });
             return;
           }
@@ -109,13 +115,10 @@ function PDashboard() {
           }
         }
       } catch (err) {
-        if (!cancelled) {
-          setError(
-            err?.name === "AbortError"
-              ? "Timed out while loading your profile. Please try again."
-              : err.message || "Something went wrong."
-          );
-        }
+        if (cancelled || err?.name === "AbortError") return;
+        setError(
+          err?.message || "Something went wrong."
+        );
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -127,12 +130,12 @@ function PDashboard() {
     fetchDashboard();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [navigate]);
 
   const handleLogout = () => {
-    sessionStorage.removeItem("heartcareToken");
-    sessionStorage.removeItem("heartcarePatient");
+    clearAuthSession();
     navigate("/login", { replace: true });
   };
 

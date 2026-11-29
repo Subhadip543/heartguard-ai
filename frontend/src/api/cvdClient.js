@@ -11,6 +11,10 @@
  */
 
 import {
+  clearAuthSession as clearSessionStore,
+  getAuthToken as readAuthToken,
+} from "./authSession";
+import {
   BACKEND_MESSAGES,
   BackendStatus,
   ensureBackendAvailable,
@@ -38,20 +42,11 @@ export class CvdApiError extends Error {
 }
 
 export function getAuthToken() {
-  try {
-    return sessionStorage.getItem("heartcareToken");
-  } catch {
-    return null;
-  }
+  return readAuthToken();
 }
 
-export function clearAuthSession() {
-  try {
-    sessionStorage.removeItem("heartcareToken");
-    sessionStorage.removeItem("heartcarePatient");
-  } catch {
-    // Ignore storage access errors
-  }
+export function clearAuthSession(options) {
+  return clearSessionStore(options);
 }
 
 function parseErrorDetail(data, fallback) {
@@ -82,6 +77,8 @@ export async function requestJson(
     method = "GET",
     body = null,
     requireAuth = false,
+    clearOn401 = true,
+    signal: externalSignal = null,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     timeoutMessage,
     waitForBackend = true,
@@ -97,21 +94,25 @@ export async function requestJson(
     headers["Content-Type"] = "application/json";
   }
 
+  let tokenAtDispatch = null;
   if (requireAuth) {
-    const token = getAuthToken();
-    if (!token) {
+    tokenAtDispatch = getAuthToken();
+    if (!tokenAtDispatch) {
       throw new CvdApiError("Authentication required. Please log in to continue.", {
         status: 401,
         isAuthError: true,
       });
     }
-    headers.Authorization = `Bearer ${token}`;
+    headers.Authorization = `Bearer ${tokenAtDispatch}`;
   }
 
   if (waitForBackend && _attempt === 0) {
     const { status } = getBackendHealthSnapshot();
     if (status !== BackendStatus.CONNECTED) {
       const readiness = await ensureBackendAvailable({ allowRetryFromUnavailable });
+      if (externalSignal?.aborted) {
+        throw new DOMException("The operation was aborted.", "AbortError");
+      }
       if (!readiness.ok) {
         throw new CvdApiError(BACKEND_MESSAGES.unavailableDescription, {
           status: readiness.statusCode || 503,
@@ -122,6 +123,17 @@ export async function requestJson(
   }
 
   const controller = new AbortController();
+  let abortedByExternalSignal = false;
+  const onExternalAbort = () => {
+    abortedByExternalSignal = true;
+    controller.abort();
+  };
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      throw new DOMException("The operation was aborted.", "AbortError");
+    }
+    externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   let response;
@@ -134,6 +146,11 @@ export async function requestJson(
     });
   } catch (err) {
     clearTimeout(timeoutId);
+    if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
+
+    if (abortedByExternalSignal || externalSignal?.aborted) {
+      throw err;
+    }
 
     if (err && err.name === "AbortError") {
       throw new CvdApiError(
@@ -147,11 +164,16 @@ export async function requestJson(
     // POST/PATCH/PUT/DELETE are NEVER replayed automatically.
     if (isSafeIdempotentGet && _attempt === 0) {
       const recovery = await markBackendSuspectedCold();
+      if (externalSignal?.aborted) {
+        throw new DOMException("The operation was aborted.", "AbortError");
+      }
       if (recovery.ok) {
         return requestJson(url, {
           method: upperMethod,
           body,
           requireAuth,
+          clearOn401,
+          signal: externalSignal,
           timeoutMs,
           timeoutMessage,
           waitForBackend: false,
@@ -170,6 +192,7 @@ export async function requestJson(
     );
   } finally {
     clearTimeout(timeoutId);
+    if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
   }
 
   if (response.ok) {
@@ -180,11 +203,16 @@ export async function requestJson(
   // Only safe idempotent GETs may retry once after 502/503/504 gateway wake failures.
   if (isSafeIdempotentGet && GATEWAY_COLD_STATUSES.has(response.status) && _attempt === 0) {
     const recovery = await markBackendSuspectedCold();
+    if (externalSignal?.aborted) {
+      throw new DOMException("The operation was aborted.", "AbortError");
+    }
     if (recovery.ok) {
       return requestJson(url, {
         method: upperMethod,
         body,
         requireAuth,
+        clearOn401,
+        signal: externalSignal,
         timeoutMs,
         timeoutMessage,
         waitForBackend: false,
@@ -206,7 +234,9 @@ export async function requestJson(
 
   if (response.status === 401) {
     if (requireAuth) {
-      clearAuthSession();
+      if (clearOn401) {
+        clearAuthSession({ expectedToken: tokenAtDispatch });
+      }
       throw new CvdApiError(
         "Your session has expired or authentication is invalid. Please log in again.",
         { status: 401, isAuthError: true }
@@ -296,18 +326,22 @@ export async function confirmPasswordReset({ token, newPassword }) {
   });
 }
 
-export async function getCurrentAuthPatient() {
+export async function getCurrentAuthPatient({ signal = null, clearOn401 = true } = {}) {
   return requestJson("/api/v1/auth/me", {
     method: "GET",
     requireAuth: true,
+    signal,
+    clearOn401,
     timeoutMs: 30000,
   });
 }
 
-export async function getPatientProfile() {
+export async function getPatientProfile({ signal = null, clearOn401 = true } = {}) {
   return requestJson("/api/v1/patients/me", {
     method: "GET",
     requireAuth: true,
+    signal,
+    clearOn401,
   });
 }
 
@@ -365,7 +399,7 @@ export async function createCvdAssessment(payload) {
 /**
  * Paginated summary list of persisted CVD assessments for the authenticated patient.
  */
-export async function getCvdHistory({ limit = 10, offset = 0 } = {}) {
+export async function getCvdHistory({ limit = 10, offset = 0, signal = null, clearOn401 = true } = {}) {
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
@@ -373,24 +407,28 @@ export async function getCvdHistory({ limit = 10, offset = 0 } = {}) {
   return requestJson(`/api/v1/cvd/assessments?${params.toString()}`, {
     method: "GET",
     requireAuth: true,
+    signal,
+    clearOn401,
   });
 }
 
 /**
  * Full persisted detail for a single CVD assessment owned by the authenticated patient.
  */
-export async function getCvdAssessmentDetail(assessmentId) {
+export async function getCvdAssessmentDetail(assessmentId, { signal = null, clearOn401 = true } = {}) {
   const encodedId = encodeURIComponent(String(assessmentId));
   return requestJson(`/api/v1/cvd/assessments/${encodedId}`, {
     method: "GET",
     requireAuth: true,
+    signal,
+    clearOn401,
   });
 }
 
 /**
  * Read-only retrieval of legacy 13-feature Cleveland assessment history.
  */
-export async function getLegacyClevelandHistory({ limit = 100, offset = 0 } = {}) {
+export async function getLegacyClevelandHistory({ limit = 100, offset = 0, signal = null, clearOn401 = true } = {}) {
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
@@ -398,5 +436,7 @@ export async function getLegacyClevelandHistory({ limit = 100, offset = 0 } = {}
   return requestJson(`/api/v1/assessments?${params.toString()}`, {
     method: "GET",
     requireAuth: true,
+    signal,
+    clearOn401,
   });
 }

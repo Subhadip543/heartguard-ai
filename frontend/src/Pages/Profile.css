@@ -109,7 +109,7 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  min-width: 240px;
+  min-width: min(100%, 240px);
   flex: 1;
 }
 
@@ -132,7 +132,7 @@
 
 .profile-identity-info {
   flex: 1;
-  min-width: 200px;
+  min-width: min(100%, 200px);
 }
 
 .profile-identity-info h2 {
@@ -141,6 +141,7 @@
   font-weight: 800;
   color: var(--text);
   margin: 0 0 4px;
+  overflow-wrap: anywhere;
 }
 
 .profile-account-tag {
@@ -155,6 +156,8 @@
   color: var(--text-secondary);
   font-size: 0.875rem;
   margin: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .profile-meta-chips {

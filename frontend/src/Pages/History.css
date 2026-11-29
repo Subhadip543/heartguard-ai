@@ -340,7 +340,7 @@
 .patient-factors-group,
 .patient-healthy-indicators {
   flex: 1;
-  min-width: 260px;
+  min-width: min(100%, 260px);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -614,12 +614,13 @@
 /* User Mode Parameters Grid */
 .history-params-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   gap: 12px;
   margin-bottom: 14px;
 }
 
 .history-param-cell {
+  min-width: 0;
   background: var(--surface-hover);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -633,12 +634,17 @@
   font-size: 0.75rem;
   color: var(--text-secondary);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .param-value {
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.875rem;
   color: var(--text);
   font-weight: 700;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .user-mode-summary-note {
@@ -702,6 +708,8 @@
 }
 
 .dev-diag-block {
+  min-width: 0;
+  max-width: 100%;
   padding: 14px;
   border-radius: 12px;
   background: var(--surface-secondary, var(--surface));
@@ -736,8 +744,12 @@
   background: var(--surface-hover);
   border: 1px solid var(--border);
   border-radius: 10px;
+  max-width: 100%;
   max-height: 240px;
+  overflow-x: auto;
   overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-family: "JetBrains Mono", monospace;
   font-size: 0.8125rem;
   color: var(--text);

@@ -72,11 +72,11 @@
   z-index: 2147480000;
   padding: 6px;
   border-radius: 12px;
-  background: var(--glass-bg, var(--surface-elevated, var(--surface)));
-  backdrop-filter: blur(16px) saturate(145%);
-  -webkit-backdrop-filter: blur(16px) saturate(145%);
-  border: 1px solid var(--glass-border, var(--border-strong, var(--border)));
-  box-shadow: var(--glass-shadow, var(--shadow-lg));
+  background: var(--menu-surface, var(--surface-elevated, var(--surface)));
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--menu-border, var(--border-strong, var(--border)));
+  box-shadow: var(--menu-shadow, var(--shadow-lg));
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -125,6 +125,17 @@
   background: var(--primary-light, rgba(57, 176, 164, 0.14));
   color: var(--primary);
   font-weight: 600;
+}
+
+.hg-select-option:disabled,
+.hg-select-option.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hg-select-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
 .hg-select-option svg {

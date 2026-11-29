@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
 import { Alert, Button, Input } from "../components/ui";
 import BackendAuthBanner from "../components/BackendAuthBanner";
 import { CvdApiError, loginPatient } from "../api/cvdClient";
+import { setAuthSession } from "../api/authSession";
 import { useBackendHealth } from "../context/useBackendHealth";
 import AuthLayout from "./AuthLayout";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isChecking, isConnecting, isUnavailable } = useBackendHealth();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -31,10 +33,18 @@ function Login() {
         throw new Error("Invalid login response from server.");
       }
 
-      sessionStorage.setItem("heartcareToken", data.token);
-      sessionStorage.setItem("heartcarePatient", JSON.stringify(data.patient));
+      setAuthSession(data.token, data.patient);
 
-      navigate("/dashboard");
+      const fromTarget =
+        typeof location.state?.from === "string" &&
+        location.state.from.startsWith("/") &&
+        !location.state.from.startsWith("//") &&
+        !location.state.from.startsWith("/login") &&
+        !location.state.from.startsWith("/register")
+          ? location.state.from
+          : "/dashboard";
+
+      navigate(fromTarget, { replace: true });
     } catch (err) {
       if (err instanceof CvdApiError && err.isUnavailable) {
         setError(err.message);

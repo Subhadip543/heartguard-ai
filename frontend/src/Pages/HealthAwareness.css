@@ -317,11 +317,11 @@
   max-width: 520px;
   padding: 24px;
   border-radius: 20px;
-  background: var(--glass-bg, var(--surface));
+  background: var(--menu-surface, var(--surface-elevated, var(--surface)));
   backdrop-filter: blur(18px) saturate(145%);
   -webkit-backdrop-filter: blur(18px) saturate(145%);
-  border: 1px solid var(--glass-border, var(--border-strong));
-  box-shadow: var(--glass-shadow, var(--shadow-lg));
+  border: 1px solid var(--menu-border, var(--border-strong));
+  box-shadow: var(--menu-shadow, var(--shadow-lg));
   color: var(--text);
 }
 

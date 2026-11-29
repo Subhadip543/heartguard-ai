@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTheme } from "../context/useTheme";
+import { useAuth } from "../context/useAuth";
 import BrandMark from "../components/BrandMark";
 import { getRippleProps } from "../utils/ripple";
 import { animateHeroExperience } from "../utils/gsapAnimations";
@@ -255,25 +256,10 @@ function Home() {
   const [activeHash, setActiveHash] = useState("#home");
   const navRef = useRef(null);
 
-  const [isAuthenticated, setIsAuthenticated] = useState(() =>
-    Boolean(sessionStorage.getItem("heartcareToken"))
-  );
-
+  const { isAuthenticated, clearAuthSession } = useAuth();
   const { language } = useTheme();
 
   const t = translations[language] || translations.English;
-
-  useEffect(() => {
-    const checkAuth = () => {
-      setIsAuthenticated(Boolean(sessionStorage.getItem("heartcareToken")));
-    };
-    window.addEventListener("storage", checkAuth);
-    window.addEventListener("focus", checkAuth);
-    return () => {
-      window.removeEventListener("storage", checkAuth);
-      window.removeEventListener("focus", checkAuth);
-    };
-  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -359,10 +345,7 @@ function Home() {
     setMenuOpen(false);
   };
   const handleLogout = () => {
-    sessionStorage.removeItem("heartcareToken");
-    sessionStorage.removeItem("heartcarePatient");
-
-    setIsAuthenticated(false);
+    clearAuthSession();
     setMenuOpen(false);
   };
   const features = [
@@ -557,6 +540,14 @@ function Home() {
             <div>
               <strong>{t.heartHealth}</strong>
               <span>{t.understandHealth}</span>
+            </div>
+          </div>
+
+          <div className="hero-float-card two">
+            <div className="float-icon"><ShieldCheck size={21} aria-hidden="true" /></div>
+            <div>
+              <strong>{t.stayInformed}</strong>
+              <span>{t.informedDecisions}</span>
             </div>
           </div>
         </div>

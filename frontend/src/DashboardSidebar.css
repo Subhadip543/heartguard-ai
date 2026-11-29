@@ -42,7 +42,7 @@
     max-height: 100vh;
     display: flex;
     flex-direction: column;
-    background: var(--navbar-bg, var(--glass-bg, #0b111b));
+    background: var(--menu-surface, var(--surface-elevated, var(--navbar-bg)));
     backdrop-filter: blur(18px) saturate(140%);
     -webkit-backdrop-filter: blur(18px) saturate(140%);
     border-right: 1px solid var(--glass-border, var(--border));
@@ -175,11 +175,13 @@
 
 .dashboard-brand-text {
   min-width: 0;
+  display: flex;
+  align-items: center;
 }
 
 .dashboard-brand-text h2 {
   font-family: var(--font-heading, "Inter", sans-serif);
-  font-size: 0.9375rem;
+  font-size: 0.96875rem;
   font-weight: 700;
   margin: 0;
   line-height: 1.2;
@@ -188,14 +190,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.dashboard-brand-text span {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--primary);
-  display: block;
-  margin-top: 2px;
 }
 
 .sidebar-header-controls {
@@ -655,14 +649,14 @@ body.hg-has-sidebar-shell .global-settings-anchor {
     right: 0;
     min-height: calc(58px + env(safe-area-inset-top, 0px));
     padding: env(safe-area-inset-top, 0px) max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px));
-    background: var(--navbar-bg, var(--surface));
+    background: var(--menu-surface, var(--surface));
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    z-index: 1060;
+    z-index: 2060;
     box-shadow: var(--shadow-xs);
   }
 
@@ -767,10 +761,10 @@ body.hg-has-sidebar-shell .global-settings-anchor {
     left: 0;
     right: 0;
     bottom: 0;
-    background: var(--overlay, rgba(2, 6, 15, 0.74));
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    z-index: 1040;
+    background: var(--overlay, rgba(2, 6, 15, 0.76));
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 2040;
     animation: fadeInBackdrop var(--duration-base, 220ms) var(--ease-standard) forwards;
   }
 
@@ -789,9 +783,9 @@ body.hg-has-sidebar-shell .global-settings-anchor {
     height: calc(100dvh - 58px - env(safe-area-inset-top, 0px));
     display: flex;
     flex-direction: column;
-    background: var(--bg-secondary, var(--surface));
-    border-right: 1px solid var(--border-strong, var(--border));
-    z-index: 1050;
+    background: var(--menu-surface, var(--bg-secondary, var(--surface)));
+    border-right: 1px solid var(--menu-border, var(--border-strong, var(--border)));
+    z-index: 2050;
     transform: translateX(-100%);
     transition:
       transform var(--duration-moderate, 320ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),

@@ -17,9 +17,11 @@ import { Alert, Button, Skeleton, SkeletonGroup } from "../components/ui";
 import {
   CvdApiError,
   clearAuthSession,
+  getAuthToken,
   getPatientProfile,
   updatePatientProfile,
 } from "../api/cvdClient";
+import { updateStoredPatient } from "../api/authSession";
 import "./Profile.css";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -83,8 +85,11 @@ function Profile() {
   };
 
   useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+
     const fetchProfile = async () => {
-      const token = sessionStorage.getItem("heartcareToken");
+      const token = getAuthToken();
 
       if (!token) {
         navigate("/login", { replace: true });
@@ -92,25 +97,32 @@ function Profile() {
       }
 
       try {
-        const data = await getPatientProfile();
+        const data = await getPatientProfile({ signal: controller.signal });
+        if (cancelled) return;
 
         setProfile(data);
         updateStateFromData(data);
-
-        sessionStorage.setItem("heartcarePatient", JSON.stringify(data));
+        updateStoredPatient(data);
       } catch (err) {
+        if (cancelled || err?.name === "AbortError") return;
         if (err instanceof CvdApiError && err.isAuthError) {
-          clearAuthSession();
+          clearAuthSession({ expectedToken: token });
           navigate("/login", { replace: true });
           return;
         }
         setError(err?.message || "Something went wrong.");
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchProfile();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [navigate]);
 
   useEffect(() => {
@@ -174,7 +186,7 @@ function Profile() {
       return;
     }
 
-    const token = sessionStorage.getItem("heartcareToken");
+    const token = getAuthToken();
 
     if (!token) {
       navigate("/login", { replace: true });
@@ -203,14 +215,14 @@ function Profile() {
       setProfile(data);
       updateStateFromData(data);
 
-      sessionStorage.setItem("heartcarePatient", JSON.stringify(data));
+      updateStoredPatient(data);
       setSuccess("Your profile has been updated successfully.");
 
       // Scroll to top of form smoothly to show success message
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       if (err instanceof CvdApiError && err.isAuthError) {
-        clearAuthSession();
+        clearAuthSession({ expectedToken: token });
         navigate("/login", { replace: true });
         return;
       }
@@ -221,8 +233,7 @@ function Profile() {
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem("heartcareToken");
-    sessionStorage.removeItem("heartcarePatient");
+    clearAuthSession();
     navigate("/login", { replace: true });
   };
 

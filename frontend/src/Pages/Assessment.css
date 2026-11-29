@@ -218,8 +218,11 @@
   border-radius: 10px;
   background: var(--surface-hover);
   border: 1px solid var(--border);
+  max-width: 100%;
   max-height: 260px;
   overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono, monospace);
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -392,6 +395,7 @@
   font-size: 0.78125rem;
   font-weight: 600;
   letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
 }
 
 .result-detail strong {
@@ -399,6 +403,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* ==========================================================================
@@ -697,13 +702,13 @@
 .simplify-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--overlay, rgba(2, 6, 15, 0.72));
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: var(--z-modal, 2000);
   padding: 20px;
   animation: fadeIn 0.25s ease;
 }
@@ -714,10 +719,10 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--menu-surface, var(--surface-elevated, var(--surface)));
+  border: 1px solid var(--menu-border, var(--border));
   border-radius: 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--menu-shadow, 0 20px 50px rgba(0, 0, 0, 0.4));
   overflow: hidden;
   animation: slideUp 0.3s ease;
 }
@@ -957,7 +962,7 @@
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 520px) {
   .result-details-grid {
     grid-template-columns: 1fr;
   }

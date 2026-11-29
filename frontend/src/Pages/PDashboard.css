@@ -184,10 +184,12 @@
   color: var(--text);
   margin: 0 0 10px;
   letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
 }
 
 .welcome-name {
   color: var(--primary);
+  overflow-wrap: anywhere;
 }
 
 .welcome-hero-subtitle {
@@ -203,6 +205,8 @@
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.8125rem;
   color: var(--text-muted);
 }
@@ -210,6 +214,10 @@
 .welcome-meta-text {
   font-weight: 500;
   color: var(--text-secondary);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .welcome-status-inline {
@@ -503,9 +511,8 @@
   font-size: 0.78125rem;
   font-weight: 600;
   color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .stat-value {
@@ -966,10 +973,15 @@
 
   .stat-label {
     font-size: 0.65625rem;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.25;
   }
 
   .stat-value {
     font-size: 1.125rem;
+    overflow-wrap: anywhere;
   }
 
   .stat-value-date {
@@ -1027,6 +1039,16 @@
 
   .metric-cell-icon {
     display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .stat-value {
+    font-size: 0.9375rem;
+  }
+
+  .stat-value-date {
+    font-size: 0.8125rem;
   }
 }
 

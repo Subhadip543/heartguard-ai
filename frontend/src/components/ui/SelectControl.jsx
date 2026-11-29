@@ -47,16 +47,25 @@ function SelectControl({
     const spaceBelow = Math.max(0, bottomSafe - rect.bottom - 6);
     const spaceAbove = Math.max(0, rect.top - topSafe - 6);
     const openUpward = spaceBelow < 180 && spaceAbove > spaceBelow;
-    const maxHeight = Math.min(240, Math.max(120, openUpward ? spaceAbove : spaceBelow));
+    const rawMaxHeight = Math.min(240, Math.max(84, openUpward ? spaceAbove : spaceBelow));
+    const minBottomOffset = vh - bottomSafe;
+    const clampedBottom = Math.max(
+      minBottomOffset,
+      Math.min(Math.round(vh - rect.top + 6), vh - topSafe - rawMaxHeight)
+    );
+    const clampedTop = Math.max(
+      topSafe,
+      Math.min(Math.round(rect.bottom + 6), bottomSafe - rawMaxHeight)
+    );
 
     const left = Math.max(8, Math.min(rect.left, vw - rect.width - 8));
     setMenuStyle({
       left: `${Math.round(left)}px`,
       width: `${Math.round(rect.width)}px`,
-      maxHeight: `${Math.round(maxHeight)}px`,
+      maxHeight: `${Math.round(rawMaxHeight)}px`,
       ...(openUpward
-        ? { bottom: `${Math.round(vh - rect.top + 6)}px`, top: "auto" }
-        : { top: `${Math.round(rect.bottom + 6)}px`, bottom: "auto" }),
+        ? { bottom: `${clampedBottom}px`, top: "auto" }
+        : { top: `${clampedTop}px`, bottom: "auto" }),
     });
   }, []);
 
@@ -171,12 +180,17 @@ function SelectControl({
                   role="option"
                   id={`${controlId}-opt-${idx}`}
                   aria-selected={isSelected}
+                  disabled={Boolean(opt.disabled)}
                   data-value={String(opt.value)}
                   className={`hg-select-option ${isSelected ? "is-selected" : ""} ${
                     isHighlighted ? "is-highlighted" : ""
-                  }`}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => commitValue(opt.value)}
+                  } ${opt.disabled ? "is-disabled" : ""}`}
+                  onMouseEnter={() => {
+                    if (!opt.disabled) setActiveIndex(idx);
+                  }}
+                  onClick={() => {
+                    if (!opt.disabled) commitValue(opt.value);
+                  }}
                 >
                   <span>{opt.label}</span>
                   {isSelected && <Check size={15} aria-hidden="true" />}

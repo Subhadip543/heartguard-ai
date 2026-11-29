@@ -80,7 +80,7 @@ function Registration() {
       setMessage("Registration successful! Redirecting to login...");
 
       setTimeout(() => {
-        navigate("/login");
+        navigate("/login", { replace: true });
       }, 1500);
     } catch (err) {
       if (err instanceof CvdApiError && err.isUnavailable) {

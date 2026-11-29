@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import BrandMark from "./BrandMark";
+import { useAuth } from "../context/useAuth";
 import "./MobileAppShell.css";
 
 const PAGE_TITLES = {
@@ -61,28 +62,25 @@ const SECONDARY_ROUTES = new Set([
   "/result",
 ]);
 
-function readStoredSession() {
-  try {
-    const token = sessionStorage.getItem("heartcareToken");
-    const rawPatient = sessionStorage.getItem("heartcarePatient");
-    const patient = rawPatient ? JSON.parse(rawPatient) : null;
-    const rawEmail = patient?.email || "";
-    const handle = rawEmail ? `@${rawEmail.split("@")[0]}` : "";
-    const shortId = patient?.id ? `ID #${patient.id}` : handle;
-    return {
-      isAuthenticated: Boolean(token),
-      name: patient?.name || patient?.full_name || "Patient",
-      identifier: shortId,
-      role: patient?.role || "",
-    };
-  } catch {
+function formatSessionSummary(isAuthenticated, patient) {
+  if (!isAuthenticated) {
     return { isAuthenticated: false, name: "Patient", identifier: "", role: "" };
   }
+  const rawEmail = patient?.email || "";
+  const handle = rawEmail ? `@${rawEmail.split("@")[0]}` : "";
+  const shortId = patient?.id ? `ID #${patient.id}` : handle;
+  return {
+    isAuthenticated: true,
+    name: patient?.name || patient?.full_name || "Patient",
+    identifier: shortId,
+    role: patient?.role || "",
+  };
 }
 
 export default function MobileAppShell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated, patient, clearAuthSession } = useAuth();
 
   const normalizedPath =
     pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
@@ -92,7 +90,6 @@ export default function MobileAppShell() {
     account: false,
     more: false,
   });
-  const [sessionTick, setSessionTick] = useState(0);
 
   const accountRef = useRef(null);
   const isAuthPage = AUTH_ROUTES.has(normalizedPath);
@@ -127,18 +124,17 @@ export default function MobileAppShell() {
     });
   };
 
-  // Re-read sessionStorage dynamically whenever pathname or storage/focus ticks
-  const session = sessionTick >= 0 ? readStoredSession() : readStoredSession();
+  const session = formatSessionSummary(isAuthenticated, patient);
 
+  // Lock body scroll cleanly while the secondary "More" navigation sheet is open
   useEffect(() => {
-    const syncSession = () => setSessionTick((t) => t + 1);
-    window.addEventListener("storage", syncSession);
-    window.addEventListener("focus", syncSession);
+    if (!moreOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      window.removeEventListener("storage", syncSession);
-      window.removeEventListener("focus", syncSession);
+      document.body.style.overflow = prevOverflow;
     };
-  }, []);
+  }, [moreOpen]);
 
   // Toggle body classes so global CSS cleanly reserves mobile top/bottom safe spacing
   useEffect(() => {
@@ -189,12 +185,9 @@ export default function MobileAppShell() {
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem("heartcareToken");
-    sessionStorage.removeItem("heartcarePatient");
-    sessionStorage.removeItem("heartcareLoggedIn");
-    setSessionTick((t) => t + 1);
+    clearAuthSession();
     setMenuState({ path: "/login", account: false, more: false });
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   const isDoctor =
@@ -327,39 +320,75 @@ export default function MobileAppShell() {
             </div>
 
             <div className="hg-more-sheet-grid">
-              <Link to="/history" className="hg-more-tile" onClick={() => setMoreOpen(false)}>
+              <Link
+                to="/history"
+                className={`hg-more-tile ${normalizedPath === "/history" ? "is-active" : ""}`}
+                aria-current={normalizedPath === "/history" ? "page" : undefined}
+                onClick={() => setMoreOpen(false)}
+              >
                 <History size={18} aria-hidden="true" />
                 <span>History</span>
               </Link>
-              <Link to="/find-doctors" className="hg-more-tile" onClick={() => setMoreOpen(false)}>
+              <Link
+                to="/find-doctors"
+                className={`hg-more-tile ${normalizedPath === "/find-doctors" ? "is-active" : ""}`}
+                aria-current={normalizedPath === "/find-doctors" ? "page" : undefined}
+                onClick={() => setMoreOpen(false)}
+              >
                 <Stethoscope size={18} aria-hidden="true" />
                 <span>Find Doctors</span>
               </Link>
-              <Link to="/heart-assistant" className="hg-more-tile" onClick={() => setMoreOpen(false)}>
+              <Link
+                to="/heart-assistant"
+                className={`hg-more-tile ${normalizedPath === "/heart-assistant" ? "is-active" : ""}`}
+                aria-current={normalizedPath === "/heart-assistant" ? "page" : undefined}
+                onClick={() => setMoreOpen(false)}
+              >
                 <Bot size={18} aria-hidden="true" />
                 <span>AI Assistant</span>
               </Link>
-              <Link to="/emergency" className="hg-more-tile is-danger" onClick={() => setMoreOpen(false)}>
+              <Link
+                to="/emergency"
+                className={`hg-more-tile is-danger ${normalizedPath === "/emergency" ? "is-active" : ""}`}
+                aria-current={normalizedPath === "/emergency" ? "page" : undefined}
+                onClick={() => setMoreOpen(false)}
+              >
                 <AlertTriangle size={18} aria-hidden="true" />
                 <span>Emergency</span>
               </Link>
-              <Link to="/health-awareness" className="hg-more-tile" onClick={() => setMoreOpen(false)}>
+              <Link
+                to="/health-awareness"
+                className={`hg-more-tile ${normalizedPath === "/health-awareness" ? "is-active" : ""}`}
+                aria-current={normalizedPath === "/health-awareness" ? "page" : undefined}
+                onClick={() => setMoreOpen(false)}
+              >
                 <Sparkles size={18} aria-hidden="true" />
                 <span>Awareness</span>
               </Link>
-              <Link to="/live-health" className="hg-more-tile" onClick={() => setMoreOpen(false)}>
+              <Link
+                to="/live-health"
+                className={`hg-more-tile ${normalizedPath === "/live-health" ? "is-active" : ""}`}
+                aria-current={normalizedPath === "/live-health" ? "page" : undefined}
+                onClick={() => setMoreOpen(false)}
+              >
                 <HeartHandshake size={18} aria-hidden="true" />
                 <span>Live Monitor</span>
               </Link>
               {isDoctor && (
-                <Link to="/doctor-dashboard" className="hg-more-tile" onClick={() => setMoreOpen(false)}>
+                <Link
+                  to="/doctor-dashboard"
+                  className={`hg-more-tile ${normalizedPath === "/doctor-dashboard" ? "is-active" : ""}`}
+                  aria-current={normalizedPath === "/doctor-dashboard" ? "page" : undefined}
+                  onClick={() => setMoreOpen(false)}
+                >
                   <ClipboardList size={18} aria-hidden="true" />
                   <span>Clinician</span>
                 </Link>
               )}
               <Link
                 to={session.isAuthenticated ? "/profile" : "/login"}
-                className="hg-more-tile"
+                className={`hg-more-tile ${normalizedPath === "/profile" ? "is-active" : ""}`}
+                aria-current={normalizedPath === "/profile" ? "page" : undefined}
                 onClick={() => setMoreOpen(false)}
               >
                 <User size={18} aria-hidden="true" />

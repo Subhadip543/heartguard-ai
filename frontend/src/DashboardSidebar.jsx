@@ -18,6 +18,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import BrandMark from "./components/BrandMark";
+import { useAuth } from "./context/useAuth";
 import "./DashboardSidebar.css";
 
 const OVERVIEW_NAV_ITEMS = [
@@ -58,24 +59,12 @@ export default function DashboardSidebar({ patient: patientProp, onLogout, activ
 
   const location = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated: hasToken, patient: authPatient, clearAuthSession } = useAuth();
   const mobileToggleRef = useRef(null);
   const drawerCloseRef = useRef(null);
   const wasMobileOpenRef = useRef(false);
 
-  // Resolve patient from props or sessionStorage fallback
-  let patient = patientProp;
-  let hasToken = false;
-  try {
-    hasToken = Boolean(sessionStorage.getItem("heartcareToken"));
-    if (!patient) {
-      const stored = sessionStorage.getItem("heartcarePatient");
-      if (stored) {
-        patient = JSON.parse(stored);
-      }
-    }
-  } catch {
-    patient = null;
-  }
+  const patient = patientProp || authPatient;
 
   const isDoctorRole = patient?.role === "doctor";
   const patientName = patient?.name || (hasToken ? "Patient" : "Guest User");
@@ -206,8 +195,7 @@ export default function DashboardSidebar({ patient: patientProp, onLogout, activ
     if (onLogout) {
       onLogout();
     } else {
-      sessionStorage.removeItem("heartcareToken");
-      sessionStorage.removeItem("heartcarePatient");
+      clearAuthSession();
       navigate("/login", { replace: true });
     }
   };
@@ -376,7 +364,6 @@ export default function DashboardSidebar({ patient: patientProp, onLogout, activ
           <Link to="/" className="dashboard-sidebar-brand dashboard-sidebar-brand--right" onClick={handleLinkClick}>
             <div className="dashboard-brand-text">
               <h2>HeartGuard AI</h2>
-              <span>{isDoctorRole ? "Clinician Portal" : "Clinical Suite"}</span>
             </div>
             <div className="dashboard-brand-icon" aria-hidden="true">
               <BrandMark size={20} />

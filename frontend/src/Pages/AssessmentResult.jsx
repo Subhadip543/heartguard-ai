@@ -507,8 +507,10 @@ export default function AssessmentResult() {
     }
 
     let cancelled = false;
+    const controller = new AbortController();
     async function loadDetail() {
-      if (!getAuthToken()) {
+      const tokenAtStart = getAuthToken();
+      if (!tokenAtStart) {
         if (!cancelled) {
           setLoadError({
             forId: trimmedIdParam,
@@ -522,15 +524,17 @@ export default function AssessmentResult() {
       }
 
       try {
-        const detail = await getCvdAssessmentDetail(trimmedIdParam);
+        const detail = await getCvdAssessmentDetail(trimmedIdParam, {
+          signal: controller.signal,
+        });
         if (!cancelled) {
           setLoadedRecord({ forId: trimmedIdParam, data: detail });
           setLoadError(null);
         }
       } catch (err) {
-        if (cancelled) return;
+        if (cancelled || err?.name === "AbortError") return;
         if (err instanceof CvdApiError && err.isAuthError) {
-          clearAuthSession();
+          clearAuthSession({ expectedToken: tokenAtStart });
           setLoadError({
             forId: trimmedIdParam,
             isAuthError: true,
@@ -560,6 +564,7 @@ export default function AssessmentResult() {
     loadDetail();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [
     hasIdQuery,

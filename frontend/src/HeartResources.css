@@ -843,7 +843,7 @@
 .resource-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 300;
+  z-index: var(--z-modal, 2000);
   padding: 20px;
   display: flex;
   justify-content: center;
@@ -861,10 +861,10 @@
   position: relative;
   padding: 35px;
   border-radius: 20px;
-  background: var(--surface);
+  background: var(--menu-surface, var(--surface));
   color: var(--text);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--menu-border, var(--border));
+  box-shadow: var(--menu-shadow, var(--shadow-lg));
   animation: modalIn .4s cubic-bezier(.2,.8,.2,1) both;
 }
 
@@ -1176,6 +1176,7 @@
   .resources-section,
   .resources-search-section,
   .resources-results-section {
+    width: auto;
     margin-left: 5%;
     margin-right: 5%;
   }
@@ -1188,12 +1189,26 @@
 
 @media (max-width: 900px) {
   .resources-hero {
-    padding: 65px 6%;
+    padding: 56px 5%;
+    gap: 20px;
+    overflow-x: clip;
+  }
+
+  .resources-hero-content {
+    min-width: 0;
+    flex: 1;
   }
 
   .resources-hero-visual {
+    width: 250px;
+    height: 250px;
     transform: scale(.85);
     margin-right: 0;
+    max-width: 100%;
+  }
+
+  .resources-hero-visual .float-three {
+    right: 6px;
   }
 
   .resources-list-grid,

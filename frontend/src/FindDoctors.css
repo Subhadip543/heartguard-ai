@@ -399,12 +399,14 @@
 .booking-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal, 2000);
   padding: 20px;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--overlay, rgba(15, 23, 42, 0.6));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   overflow-y: auto;
 }
 
@@ -415,9 +417,11 @@
   overflow-y: auto;
   position: relative;
   padding: 32px;
-  background: #ffffff;
+  background: var(--menu-surface, #ffffff);
+  color: var(--text);
+  border: 1px solid var(--menu-border, var(--border));
   border-radius: 17px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--menu-shadow, 0 20px 60px rgba(0, 0, 0, 0.2));
   animation: bookingAppear 0.25s ease;
 }
 
@@ -822,8 +826,8 @@ html[data-theme="dark"] .doctor-search-panel,
 html[data-theme="dark"] .doctor-card,
 html[data-theme="dark"] .no-doctors-found,
 html[data-theme="dark"] .booking-modal {
-  background: var(--surface);
-  border-color: var(--border);
+  background: var(--menu-surface, var(--surface));
+  border-color: var(--menu-border, var(--border));
 }
 
 html[data-theme="dark"] .doctors-intro h1,

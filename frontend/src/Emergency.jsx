@@ -16,7 +16,8 @@ import DashboardSidebar from "./DashboardSidebar";
 import { ViewMoreControl } from "./components/ui";
 import { useProgressiveList } from "./utils/useProgressiveList";
 import { getRippleProps } from "./utils/ripple";
-import { getPatientProfile } from "./api/cvdClient";
+import { getAuthToken, getPatientProfile } from "./api/cvdClient";
+import { updateStoredPatient } from "./api/authSession";
 
 import {
   MapContainer,
@@ -362,18 +363,15 @@ function Emergency() {
   // Load saved profile emergency contact cleanly if authenticated
   useEffect(() => {
     let cancelled = false;
-    const token = sessionStorage.getItem("heartcareToken");
+    const controller = new AbortController();
+    const token = getAuthToken();
     if (!token) return undefined;
 
-    getPatientProfile()
+    getPatientProfile({ signal: controller.signal, clearOn401: false })
       .then((data) => {
         if (cancelled || !data) return;
         setSavedEmergencyRaw(data.emergency_contact || "");
-        try {
-          sessionStorage.setItem("heartcarePatient", JSON.stringify(data));
-        } catch {
-          // ignore storage write failure
-        }
+        updateStoredPatient(data);
       })
       .catch(() => {
         // Fallback silently to cached session contact
@@ -381,6 +379,7 @@ function Emergency() {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, []);
 

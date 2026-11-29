@@ -96,6 +96,9 @@
   --footer-text: #e2e8f0;
   --glass-bg: linear-gradient(155deg, rgba(36, 58, 69, 0.50) 0%, rgba(16, 28, 35, 0.40) 100%);
   --glass-bg-elevated: linear-gradient(155deg, rgba(42, 68, 81, 0.66) 0%, rgba(18, 32, 40, 0.58) 100%);
+  --menu-surface: rgba(13, 24, 29, 0.97);
+  --menu-border: rgba(128, 220, 210, 0.24);
+  --menu-shadow: 0 20px 44px rgba(0, 0, 0, 0.58);
   --glass-border: rgba(128, 220, 210, 0.24);
   --glass-highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
   --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 22px rgba(57, 176, 164, 0.05);
@@ -198,6 +201,9 @@
   --footer-text: #f8fafc;
   --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.66) 0%, rgba(235, 247, 246, 0.48) 100%);
   --glass-bg-elevated: linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(240, 249, 248, 0.68) 100%);
+  --menu-surface: rgba(255, 255, 255, 0.98);
+  --menu-border: rgba(8, 127, 140, 0.22);
+  --menu-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
   --glass-border: rgba(8, 127, 140, 0.22);
   --glass-highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 -1px 0 rgba(8, 127, 140, 0.07);
   --glass-shadow: 0 12px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 0 18px rgba(8, 127, 140, 0.03);
@@ -269,9 +275,9 @@
   --z-base: 1;
   --z-sticky: 20;
   --z-sidebar: 40;
-  --z-dropdown: 60;
-  --z-overlay: 90;
-  --z-modal: 100;
+  --z-overlay: 1990;
+  --z-modal: 2000;
+  --z-dropdown: 2200;
   --z-controls: 950;
   --z-drawer: 100000;
 
@@ -577,10 +583,26 @@ td {
 .modal,
 .popup,
 .dialog {
-  background: var(--surface-elevated);
+  background: var(--menu-surface, var(--surface-elevated));
   color: var(--text);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--menu-border, var(--border));
+  box-shadow: var(--menu-shadow, var(--shadow-lg));
+}
+
+select,
+datalist {
+  color: var(--text);
+  background-color: var(--input-bg, var(--surface));
+}
+
+select option,
+select optgroup {
+  background-color: var(--surface-elevated, var(--surface));
+  color: var(--text);
+}
+
+select option:disabled {
+  color: var(--text-muted);
 }
 
 .modal-overlay,

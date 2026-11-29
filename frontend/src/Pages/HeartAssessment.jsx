@@ -289,7 +289,7 @@ export default function HeartAssessment() {
       }
     } catch (err) {
       if (err instanceof CvdApiError && err.isAuthError) {
-        clearAuthSession();
+        clearAuthSession({ expectedToken: token });
         setAuthExpired(true);
         setError(
           "Your session expired or is no longer valid. Please sign in again to save assessments, or resubmit as a guest."

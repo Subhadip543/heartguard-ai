@@ -7,6 +7,7 @@ import ThemeToggle from "./context/ThemeToggle";
 import SettingsPanel from "./SettingsPanel";
 import MobileAppShell from "./components/MobileAppShell";
 import BackendConnectionNotice from "./components/BackendConnectionNotice";
+import { ProtectedRoute, PublicOnlyAuthRoute } from "./components/ProtectedRoute";
 import { Skeleton, SkeletonGroup } from "./components/ui";
 import { ROUTE_META, usePageMeta } from "./utils/usePageMeta";
 
@@ -91,16 +92,16 @@ function App() {
             <Route path="/" element={<Home />} />
 
             {/* Authentication */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Registration />} />
+            <Route path="/login" element={<PublicOnlyAuthRoute><Login /></PublicOnlyAuthRoute>} />
+            <Route path="/register" element={<PublicOnlyAuthRoute><Registration /></PublicOnlyAuthRoute>} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Patient Pages */}
-            <Route path="/dashboard" element={<PDashboard />} />
+            <Route path="/dashboard" element={<ProtectedRoute><PDashboard /></ProtectedRoute>} />
             <Route path="/assessment" element={<HeartAssessment />} />
-            <Route path="/history" element={<History />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
 
             {/* Assessment Results */}
             <Route path="/result" element={<AssessmentResult />} />
@@ -117,11 +118,11 @@ function App() {
             {/* Healthcare Lifeline & Monitoring */}
             <Route
               path="/heart-resources"
-              element={<HeartResources />}
+              element={<ProtectedRoute><HeartResources /></ProtectedRoute>}
             />
             <Route
               path="/live-health"
-              element={<LiveHealthMonitoring />}
+              element={<ProtectedRoute><LiveHealthMonitoring /></ProtectedRoute>}
             />
 
             {/* AI Heart Assistant */}
@@ -139,7 +140,7 @@ function App() {
             {/* Find Doctors and Book Appointment */}
             <Route
               path="/find-doctors"
-              element={<FindDoctors />}
+              element={<ProtectedRoute><FindDoctors /></ProtectedRoute>}
             />
 
             {/* Gemini API Test */}
