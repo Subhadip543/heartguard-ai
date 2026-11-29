@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   HeartPulse,
   Activity,
@@ -9,69 +8,71 @@ import {
 } from "lucide-react";
 
 import { useTheme } from "../context/useTheme";
+import { getRippleProps } from "../utils/ripple";
+import { animateRegionFeedback } from "../utils/gsapAnimations";
 import "./HeartExplorer.css";
 
 const translations = {
   English: {
     eyebrow: "EXPLORE THE HUMAN HEART",
     title: "Interactive Heart Explorer",
-    intro: "Explore the four chambers, valves and coronary arteries through an anatomical heart demonstration. Select a region to learn how it works.",
-    anatomy: "HEART ANATOMY DEMONSTRATION",
-    educational: "EDUCATIONAL VIEW",
-    heartbeat: "Simulated heartbeat animation",
+    intro: "Tap or click any anatomical region on the heart diagram or selector chips to see how chambers, valves, and coronary arteries work together.",
+    anatomy: "ANATOMICAL HEART MAP",
+    educational: "INTERACTIVE DIAGRAM",
+    heartbeat: "Click any region on the heart",
     oxygenPoor: "Oxygen-poor blood",
     oxygenRich: "Oxygen-rich blood",
-    valvesArteries: "Valves / arteries",
+    valvesArteries: "Valves & coronary arteries",
     guide: "HEART ANATOMY GUIDE",
     selected: "SELECTED REGION",
     whatIs: "What is it?",
     whatDoes: "What does it do?",
     didYouKnow: "Did you know?",
-    exploreAnother: "Explore another region",
+    exploreAnother: "Select a region",
     reset: "Reset selection",
-    disclaimer: "This is an educational anatomical illustration, not a clinical diagnostic tool. The region buttons explain heart structures but do not highlight or detect diseases in the image. The heartbeat animation is decorative and does not measure a real heartbeat.",
+    disclaimer: "This interactive anatomical diagram is for health education only and does not diagnose medical conditions.",
     regions: {
       rightAtrium: {
         name: "Right Atrium",
-        subtitle: "Upper right chamber",
+        subtitle: "Upper right receiving chamber",
         description: "The right atrium receives oxygen-poor blood returning from the body through the superior and inferior vena cava.",
-        function: "It transfers blood through the tricuspid valve into the right ventricle.",
-        fact: "The right atrium is one of the heart's four chambers."
+        function: "It passes deoxygenated blood through the tricuspid valve into the right ventricle.",
+        fact: "Natural pacemaker signals originate in the sinoatrial (SA) node inside the right atrium."
       },
       leftAtrium: {
         name: "Left Atrium",
-        subtitle: "Upper left chamber",
-        description: "The left atrium receives oxygen-rich blood from the lungs through the pulmonary veins.",
-        function: "It transfers blood through the mitral valve into the left ventricle.",
-        fact: "The left atrium helps complete the return of blood from the lungs."
+        subtitle: "Upper left receiving chamber",
+        description: "The left atrium receives oxygen-rich blood returning from the lungs through the pulmonary veins.",
+        function: "It directs oxygenated blood through the mitral valve into the left ventricle.",
+        fact: "Atrial contraction helps top off the ventricles just before they pump."
       },
       rightVentricle: {
         name: "Right Ventricle",
-        subtitle: "Lower right chamber",
-        description: "The right ventricle receives blood from the right atrium and pumps it towards the lungs.",
-        function: "It sends blood through the pulmonary valve into the pulmonary artery.",
-        fact: "The lungs add oxygen to the blood before it returns to the left side of the heart."
+        subtitle: "Lower right pumping chamber",
+        description: "The right ventricle receives oxygen-poor blood from the right atrium and pumps it toward the lungs.",
+        function: "It propels blood through the pulmonary valve into the pulmonary artery for gas exchange.",
+        fact: "Because the lungs are nearby, the right ventricle operates at lower pressure than the left ventricle."
       },
       leftVentricle: {
         name: "Left Ventricle",
-        subtitle: "Lower right side of the displayed image",
-        description: "The left ventricle pumps oxygen-rich blood into the aorta, which distributes it throughout the body.",
-        function: "It generates the pressure needed to send blood around the body.",
-        fact: "The left ventricle has a thicker muscular wall than the right ventricle."
+        subtitle: "Lower left systemic chamber",
+        description: "The left ventricle is the heart's thickest muscular chamber, pumping oxygen-rich blood into the aorta.",
+        function: "It generates systemic blood pressure to circulate oxygen and nutrients to every organ.",
+        fact: "Its muscular wall is roughly three times thicker than the right ventricle wall."
       },
       coronary: {
         name: "Coronary Arteries",
-        subtitle: "Blood supply to the heart muscle",
-        description: "The coronary arteries carry oxygen-rich blood to the heart muscle itself.",
-        function: "They supply the heart with oxygen and nutrients so it can continue pumping.",
-        fact: "Narrowing or blockage of a coronary artery can cause coronary artery disease."
+        subtitle: "Myocardial oxygen supply",
+        description: "The coronary arteries branch off the aorta to wrap across the heart's muscular wall.",
+        function: "They continuously nourish the heart muscle itself so it can pump non-stop.",
+        fact: "Plaque buildup inside coronary arteries causes coronary artery disease (CAD)."
       },
       valves: {
         name: "Heart Valves",
-        subtitle: "Control the direction of blood flow",
-        description: "The heart has four valves: tricuspid, pulmonary, mitral and aortic.",
-        function: "They open and close to help blood move forward and prevent backward flow.",
-        fact: "Valve disease can affect how efficiently blood moves through the heart."
+        subtitle: "One-way flow control",
+        description: "Four valves—tricuspid, pulmonary, mitral, and aortic—separate the chambers and major vessels.",
+        function: "They open and shut smoothly with each beat to keep blood moving in a single direction.",
+        fact: "The familiar 'lub-dub' sound comes from heart valves closing cleanly."
       }
     },
     regionLabels: {
@@ -87,63 +88,63 @@ const translations = {
   Bengali: {
     eyebrow: "মানব হৃদপিণ্ড সম্পর্কে জানুন",
     title: "ইন্টারঅ্যাকটিভ হার্ট এক্সপ্লোরার",
-    intro: "হৃদপিণ্ডের চারটি প্রকোষ্ঠ, ভালভ এবং করোনারি ধমনী সম্পর্কে জানুন। একটি অংশ নির্বাচন করে সেটি কীভাবে কাজ করে তা শিখুন।",
-    anatomy: "হৃদপিণ্ডের গঠন প্রদর্শনী",
-    educational: "শিক্ষামূলক দৃশ্য",
-    heartbeat: "অনুকরণ করা হৃদস্পন্দনের অ্যানিমেশন",
+    intro: "হৃদপিণ্ডের চারটি প্রকোষ্ঠ, ভালভ এবং করোনারি ধমনী সম্পর্কে জানতে ডায়াগ্রাম বা বোতামে ট্যাপ করুন।",
+    anatomy: "হৃদপিণ্ডের গঠন মানচিত্র",
+    educational: "ইন্টারঅ্যাকটিভ ডায়াগ্রাম",
+    heartbeat: "যেকোনো অংশে ট্যাপ করুন",
     oxygenPoor: "অক্সিজেন-স্বল্প রক্ত",
     oxygenRich: "অক্সিজেন-সমৃদ্ধ রক্ত",
-    valvesArteries: "ভালভ / ধমনী",
+    valvesArteries: "ভালভ ও করোনারি ধমনী",
     guide: "হৃদপিণ্ডের গঠন নির্দেশিকা",
     selected: "নির্বাচিত অংশ",
     whatIs: "এটি কী?",
     whatDoes: "এটি কী কাজ করে?",
     didYouKnow: "আপনি কি জানেন?",
-    exploreAnother: "অন্য অংশ দেখুন",
-    reset: "নির্বাচন রিসেট করুন",
-    disclaimer: "এটি একটি শিক্ষামূলক শারীরস্থানগত চিত্র, কোনো চিকিৎসাগত রোগ নির্ণয়ের সরঞ্জাম নয়। অংশ নির্বাচন করার বোতামগুলি হৃদপিণ্ডের গঠন সম্পর্কে ব্যাখ্যা করে, কিন্তু ছবিতে রোগ শনাক্ত করে না। হৃদস্পন্দনের অ্যানিমেশনটি শুধুমাত্র প্রদর্শনের জন্য; এটি প্রকৃত হৃদস্পন্দন মাপে না।",
+    exploreAnother: "অন্য অংশ নির্বাচন করুন",
+    reset: "রিসেট করুন",
+    disclaimer: "এই ইন্টারঅ্যাকটিভ ডায়াগ্রামটি শুধুমাত্র শিক্ষামূলক, এটি কোনো রোগ নির্ণয় করে না।",
     regions: {
       rightAtrium: {
-        name: "ডান অলিন্দ",
+        name: "ডান অলিন্দ (Right Atrium)",
         subtitle: "উপরের ডান প্রকোষ্ঠ",
-        description: "ডান অলিন্দ শরীর থেকে ফিরে আসা অক্সিজেন-স্বল্প রক্ত গ্রহণ করে।",
+        description: "ডান অলিন্দ শরীরের বিভিন্ন অংশ থেকে অক্সিজেন-স্বল্প রক্ত গ্রহণ করে।",
         function: "এটি ট্রাইকাসপিড ভালভের মাধ্যমে রক্ত ডান নিলয়ে পাঠায়।",
-        fact: "ডান অলিন্দ হৃদপিণ্ডের চারটি প্রকোষ্ঠের একটি।"
+        fact: "হৃদস্পন্দনের প্রাকৃতিক পেসমেকার (SA নোড) ডান অলিন্দে থাকে।"
       },
       leftAtrium: {
-        name: "বাম অলিন্দ",
+        name: "বাম অলিন্দ (Left Atrium)",
         subtitle: "উপরের বাম প্রকোষ্ঠ",
-        description: "বাম অলিন্দ ফুসফুস থেকে পালমোনারি শিরার মাধ্যমে অক্সিজেন-সমৃদ্ধ রক্ত গ্রহণ করে।",
+        description: "বাম অলিন্দ ফুসফুস থেকে অক্সিজেন-সমৃদ্ধ রক্ত গ্রহণ করে।",
         function: "এটি মাইট্রাল ভালভের মাধ্যমে রক্ত বাম নিলয়ে পাঠায়।",
-        fact: "বাম অলিন্দ ফুসফুস থেকে রক্ত ফিরে আসার প্রক্রিয়ার অংশ।"
+        fact: "বাম অলিন্দ ফুসফুসীয় শিরার মাধ্যমে অক্সিজেনযুক্ত রক্ত সংগ্রহ করে।"
       },
       rightVentricle: {
-        name: "ডান নিলয়",
+        name: "ডান নিলয় (Right Ventricle)",
         subtitle: "নিচের ডান প্রকোষ্ঠ",
-        description: "ডান নিলয় ডান অলিন্দ থেকে রক্ত গ্রহণ করে এবং ফুসফুসের দিকে পাম্প করে।",
-        function: "এটি পালমোনারি ভালভের মাধ্যমে রক্ত পালমোনারি ধমনীতে পাঠায়।",
-        fact: "ফুসফুস রক্তে অক্সিজেন যোগ করে এবং রক্ত হৃদপিণ্ডের বাম দিকে ফিরে আসে।"
+        description: "ডান নিলয় ডান অলিন্দ থেকে রক্ত পেয়ে ফুসফুসে পাম্প করে।",
+        function: "এটি পালমোনারি ভালভের মাধ্যমে রক্ত ফুসফুসে পাঠায়।",
+        fact: "ফুসফুসে অক্সিজেন গ্রহণের পর রক্ত বাম দিকে ফিরে আসে।"
       },
       leftVentricle: {
-        name: "বাম নিলয়",
-        subtitle: "ছবিতে নিচের ডান দিকে অবস্থিত",
-        description: "বাম নিলয় অক্সিজেন-সমৃদ্ধ রক্ত অ্যাওর্টায় পাঠায়, যা সারা শরীরে রক্ত সরবরাহ করে।",
-        function: "এটি সারা শরীরে রক্ত পাঠানোর জন্য প্রয়োজনীয় চাপ তৈরি করে।",
-        fact: "বাম নিলয়ের পেশির দেয়াল ডান নিলয়ের তুলনায় বেশি পুরু।"
+        name: "বাম নিলয় (Left Ventricle)",
+        subtitle: "নিচের বাম প্রকোষ্ঠ",
+        description: "বাম নিলয় পুরো শরীরে অক্সিজেন-সমৃদ্ধ রক্ত পাম্প করে।",
+        function: "এটি মহাধমনীর মাধ্যমে সারা শরীরে রক্ত পৌঁছানোর চাপ তৈরি করে।",
+        fact: "বাম নিলয়ের পেশির প্রাচীর সবচেয়ে পুরু।"
       },
       coronary: {
         name: "করোনারি ধমনী",
-        subtitle: "হৃদপেশিতে রক্ত সরবরাহ",
-        description: "করোনারি ধমনী হৃদপেশিতে অক্সিজেন-সমৃদ্ধ রক্ত পৌঁছে দেয়।",
-        function: "এগুলি হৃদপিণ্ডকে অক্সিজেন ও পুষ্টি সরবরাহ করে।",
-        fact: "করোনারি ধমনী সরু বা বন্ধ হয়ে গেলে করোনারি আর্টারি ডিজিজ হতে পারে।"
+        subtitle: "হৃৎপেশিতে রক্ত সরবরাহ",
+        description: "করোনারি ধমনী হৃদপিণ্ডের পেশিতে অক্সিজেন-সমৃদ্ধ রক্ত পৌঁছে দেয়।",
+        function: "এটি হৃদপিণ্ডকে সচল রাখতে অক্সিজেন ও পুষ্টি জোগায়।",
+        fact: "করোনারি ধমনী সরু হয়ে গেলে করোনারি আর্টারি ডিজিজ হতে পারে।"
       },
       valves: {
         name: "হৃদপিণ্ডের ভালভ",
-        subtitle: "রক্তপ্রবাহের দিক নিয়ন্ত্রণ করে",
-        description: "হৃদপিণ্ডে চারটি ভালভ রয়েছে: ট্রাইকাসপিড, পালমোনারি, মাইট্রাল এবং অ্যাওর্টিক।",
-        function: "এগুলি রক্তকে সামনের দিকে প্রবাহিত হতে সাহায্য করে এবং পিছনে ফিরে যাওয়া আটকায়।",
-        fact: "ভালভের রোগ হৃদপিণ্ডের রক্ত পাম্প করার দক্ষতাকে প্রভাবিত করতে পারে।"
+        subtitle: "রক্ত প্রবাহের দিক নিয়ন্ত্রণ করে",
+        description: "হৃদপিণ্ডে চারটি ভালভ রয়েছে: ট্রাইকাসপিড, পালমোনারি, মাইট্রাল ও অ্যাওর্টিক।",
+        function: "এগুলো রক্তকে একদিকে প্রবাহিত হতে সাহায্য করে এবং উল্টো প্রবাহ রোধ করে।",
+        fact: "হৃদপিণ্ডের 'লাব-ডাব' শব্দ মূলত ভালভ বন্ধ হওয়ার ফলে সৃষ্টি হয়।"
       }
     },
     regionLabels: {
@@ -159,71 +160,71 @@ const translations = {
   Hindi: {
     eyebrow: "मानव हृदय को जानें",
     title: "इंटरैक्टिव हार्ट एक्सप्लोरर",
-    intro: "हृदय के चार कक्षों, वाल्व और कोरोनरी धमनियों के बारे में जानें। किसी भाग को चुनकर समझें कि वह कैसे काम करता है।",
-    anatomy: "हृदय की संरचना का प्रदर्शन",
-    educational: "शैक्षिक दृश्य",
-    heartbeat: "अनुकरण किया गया दिल की धड़कन एनीमेशन",
+    intro: "हृदय के चार कक्ष, वाल्व और कोरोनरी धमनियों की कार्यप्रणाली समझने के लिए आरेख या बटन पर टैप करें।",
+    anatomy: "हृदय की शारीरिक संरचना",
+    educational: "इंटरैक्टिव आरेख",
+    heartbeat: "किसी भी हिस्से पर टैप करें",
     oxygenPoor: "कम ऑक्सीजन वाला रक्त",
-    oxygenRich: "ऑक्सीजन से भरपूर रक्त",
-    valvesArteries: "वाल्व / धमनियां",
-    guide: "हृदय संरचना मार्गदर्शिका",
-    selected: "चयनित भाग",
+    oxygenRich: "ऑक्सीजन युक्त रक्त",
+    valvesArteries: "वाल्व और कोरोनरी धमनियाँ",
+    guide: "हृदय संरचना गाइड",
+    selected: "चयनित हिस्सा",
     whatIs: "यह क्या है?",
-    whatDoes: "यह क्या काम करता है?",
+    whatDoes: "यह क्या करता है?",
     didYouKnow: "क्या आप जानते हैं?",
-    exploreAnother: "दूसरा भाग देखें",
-    reset: "चयन रीसेट करें",
-    disclaimer: "यह एक शैक्षिक शारीरिक चित्रण है, चिकित्सकीय निदान का साधन नहीं। भाग चुनने वाले बटन हृदय की संरचना समझाते हैं, लेकिन चित्र में बीमारी का पता नहीं लगाते। धड़कन का एनीमेशन केवल सजावटी है और वास्तविक धड़कन नहीं मापता।",
+    exploreAnother: "अन्य हिस्सा चुनें",
+    reset: "रीसेट करें",
+    disclaimer: "यह इंटरैक्टिव आरेख केवल स्वास्थ्य शिक्षा के लिए है, किसी बीमारी का निदान नहीं करता।",
     regions: {
       rightAtrium: {
-        name: "दायां आलिंद",
-        subtitle: "ऊपरी दायां कक्ष",
-        description: "दायां आलिंद शरीर से वापस आने वाला कम ऑक्सीजन वाला रक्त प्राप्त करता है।",
-        function: "यह ट्राइकसपिड वाल्व के माध्यम से रक्त को दाएं निलय में भेजता है।",
-        fact: "दायां आलिंद हृदय के चार कक्षों में से एक है।"
+        name: "दायाँ आलिंद (Right Atrium)",
+        subtitle: "ऊपरी दायाँ कक्ष",
+        description: "दायाँ आलिंद पूरे शरीर से लौटने वाला कम ऑक्सीजन वाला रक्त प्राप्त करता है।",
+        function: "यह ट्राइकस्पिड वाल्व से होकर रक्त को दाएँ निलय में भेजता है।",
+        fact: "हृदय का प्राकृतिक पेसमेकर (SA नोड) दाएँ आलिंद में स्थित होता है।"
       },
       leftAtrium: {
-        name: "बायां आलिंद",
-        subtitle: "ऊपरी बायां कक्ष",
-        description: "बायां आलिंद फेफड़ों से पल्मोनरी नसों के माध्यम से ऑक्सीजन युक्त रक्त प्राप्त करता है।",
-        function: "यह माइट्रल वाल्व के माध्यम से रक्त को बाएं निलय में भेजता है।",
-        fact: "बायां आलिंद फेफड़ों से रक्त की वापसी की प्रक्रिया में मदद करता है।"
+        name: "बायाँ आलिंद (Left Atrium)",
+        subtitle: "ऊपरी बायाँ कक्ष",
+        description: "बायाँ आलिंद फेफड़ों से आने वाला ऑक्सीजन युक्त रक्त प्राप्त करता है।",
+        function: "यह माइट्रल वाल्व से होकर रक्त को बाएँ निलय में भेजता है।",
+        fact: "यह पल्मोनरी शिराओं के माध्यम से शुद्ध रक्त एकत्र करता है।"
       },
       rightVentricle: {
-        name: "दायां निलय",
-        subtitle: "निचला दायां कक्ष",
-        description: "दायां निलय दाएं आलिंद से रक्त प्राप्त करता है और उसे फेफड़ों की ओर पंप करता है।",
-        function: "यह पल्मोनरी वाल्व के माध्यम से रक्त को पल्मोनरी धमनी में भेजता है।",
-        fact: "फेफड़े रक्त में ऑक्सीजन जोड़ते हैं और रक्त हृदय के बाईं ओर लौटता है।"
+        name: "दायाँ निलय (Right Ventricle)",
+        subtitle: "निचला दायाँ कक्ष",
+        description: "दायाँ निलय दाएँ आलिंद से रक्त लेकर फेफड़ों की ओर पंप करता है।",
+        function: "यह पल्मोनरी वाल्व के जरिए रक्त को फेफड़ों में भेजता है।",
+        fact: "फेफड़े रक्त में ऑक्सीजन मिलाकर उसे बाएँ हिस्से में लौटाते हैं।"
       },
       leftVentricle: {
-        name: "बायां निलय",
-        subtitle: "दिखाई गई तस्वीर के निचले दाएं हिस्से में",
-        description: "बायां निलय ऑक्सीजन युक्त रक्त को महाधमनी में पंप करता है, जो पूरे शरीर में रक्त पहुंचाती है।",
-        function: "यह पूरे शरीर में रक्त भेजने के लिए आवश्यक दबाव बनाता है।",
-        fact: "बाएं निलय की मांसपेशियों की दीवार दाएं निलय से अधिक मोटी होती है।"
+        name: "बायाँ निलय (Left Ventricle)",
+        subtitle: "निचला बायाँ कक्ष",
+        description: "बायाँ निलय पूरे शरीर में ऑक्सीजन युक्त रक्त पंप करने वाला मुख्य कक्ष है।",
+        function: "यह महाधमनी (Aorta) से पूरे शरीर में रक्त भेजने का दबाव बनाता है।",
+        fact: "बाएँ निलय की मांसपेशी दीवार सबसे मोटी होती है।"
       },
       coronary: {
-        name: "कोरोनरी धमनियां",
-        subtitle: "हृदय की मांसपेशियों को रक्त की आपूर्ति",
-        description: "कोरोनरी धमनियां हृदय की मांसपेशियों तक ऑक्सीजन युक्त रक्त पहुंचाती हैं।",
-        function: "ये हृदय को ऑक्सीजन और पोषक तत्व प्रदान करती हैं।",
-        fact: "कोरोनरी धमनी के संकुचित या अवरुद्ध होने से कोरोनरी धमनी रोग हो सकता है।"
+        name: "कोरोनरी धमनियाँ",
+        subtitle: "हृदय की मांसपेशी को रक्त आपूर्ति",
+        description: "कोरोनरी धमनियाँ स्वयं हृदय की मांसपेशियों तक ऑक्सीजन युक्त रक्त पहुँचाती हैं।",
+        function: "ये हृदय को लगातार पंप करते रहने के लिए ऊर्जा व पोषण देती हैं।",
+        fact: "कोरोनरी धमनियों में रुकावट से कोरोनरी आर्टरी डिजीज हो सकता है।"
       },
       valves: {
         name: "हृदय के वाल्व",
-        subtitle: "रक्त प्रवाह की दिशा नियंत्रित करते हैं",
-        description: "हृदय में चार वाल्व होते हैं: ट्राइकसपिड, पल्मोनरी, माइट्रल और एओर्टिक।",
-        function: "ये रक्त को आगे बढ़ने में मदद करते हैं और पीछे बहने से रोकते हैं।",
-        fact: "वाल्व की बीमारी हृदय की रक्त पंप करने की क्षमता को प्रभावित कर सकती है।"
+        subtitle: "एकतरफा रक्त प्रवाह नियंत्रण",
+        description: "हृदय में चार वाल्व होते हैं: ट्राइकस्पिड, पल्मोनरी, माइट्रल और एओर्टिक।",
+        function: "ये हर धड़कन पर रक्त को आगे बढ़ाते हैं और पीछे लौटने से रोकते हैं।",
+        fact: "दिल की 'लब-डब' ध्वनि वाल्वों के बंद होने से उत्पन्न होती है।"
       }
     },
     regionLabels: {
-      rightAtrium: "दायां आलिंद",
-      leftAtrium: "बायां आलिंद",
-      rightVentricle: "दायां निलय",
-      leftVentricle: "बायां निलय",
-      coronary: "कोरोनरी धमनियां",
+      rightAtrium: "दायाँ आलिंद",
+      leftAtrium: "बायाँ आलिंद",
+      rightVentricle: "दायाँ निलय",
+      leftVentricle: "बायाँ निलय",
+      coronary: "कोरोनरी धमनियाँ",
       valves: "हृदय के वाल्व"
     }
   }
@@ -244,71 +245,252 @@ const regionColors = {
   rightVentricle: "#0ea5e9",
   leftVentricle: "#e11d48",
   coronary: "#f59e0b",
-  valves: "#a78bfa"
+  valves: "#fbbf24"
 };
 
 function HeartExplorer() {
   const { language } = useTheme();
-
   const t = translations[language] || translations.English;
 
   const [selectedRegion, setSelectedRegion] = useState("leftVentricle");
+  const [hoveredRegion, setHoveredRegion] = useState(null);
+  const infoBodyRef = useRef(null);
 
+  const activeVisual = hoveredRegion || selectedRegion;
   const selected = t.regions[selectedRegion];
+
+  useEffect(() => {
+    animateRegionFeedback(infoBodyRef.current);
+  }, [selectedRegion]);
 
   const selectRegion = (region) => {
     setSelectedRegion(region);
   };
 
-  return (
-    <section className="heart-explorer-section">
+  const regionInteractionProps = (region) => ({
+    role: "button",
+    tabIndex: 0,
+    "aria-label": `${t.regionLabels[region]} — ${t.regions[region].subtitle}`,
+    "aria-pressed": selectedRegion === region,
+    onMouseEnter: () => setHoveredRegion(region),
+    onMouseLeave: () => setHoveredRegion(null),
+    onFocus: () => setHoveredRegion(region),
+    onBlur: () => setHoveredRegion(null),
+    onClick: () => selectRegion(region),
+    onKeyDown: (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectRegion(region);
+      }
+    },
+  });
 
+  return (
+    <section className="heart-explorer-section" aria-label={t.title}>
       <div className="heart-explorer-heading">
         <span className="heart-explorer-eyebrow">
-          <HeartPulse size={16} />
+          <HeartPulse size={16} aria-hidden="true" />
           {t.eyebrow}
         </span>
 
         <h2>{t.title}</h2>
-
         <p>{t.intro}</p>
       </div>
 
       <div className="heart-explorer-layout">
-
         <div className="heart-visual-card">
-
           <div className="heart-visual-top">
             <div>
-              <span className="heart-live-dot" />
+              <span className="heart-live-dot" aria-hidden="true" />
               <span>{t.anatomy}</span>
             </div>
 
-            <span className="heart-model-tag">
-              {t.educational}
-            </span>
+            <span className="heart-model-tag">{t.educational}</span>
           </div>
 
           <div className="heart-svg-stage">
+            <div className="heart-glow heart-glow-one" aria-hidden="true" />
+            <div className="heart-glow heart-glow-two" aria-hidden="true" />
 
-            <div className="heart-glow heart-glow-one" />
-            <div className="heart-glow heart-glow-two" />
+            <svg
+              viewBox="0 0 420 400"
+              className="heart-anatomical-svg"
+              role="group"
+              aria-label="Interactive anatomical heart diagram with clickable chambers, valves, and coronary arteries"
+            >
+              <defs>
+                <radialGradient id="hgMyocardium" cx="48%" cy="46%" r="58%">
+                  <stop offset="0%" stopColor="rgba(42, 86, 98, 0.78)" />
+                  <stop offset="100%" stopColor="rgba(22, 52, 62, 0.86)" />
+                </radialGradient>
+                <linearGradient id="hgOxygenPoor" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.82" />
+                  <stop offset="100%" stopColor="#0284c7" stopOpacity="0.92" />
+                </linearGradient>
+                <linearGradient id="hgOxygenRich" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#fb7185" stopOpacity="0.88" />
+                  <stop offset="100%" stopColor="#e11d48" stopOpacity="0.94" />
+                </linearGradient>
+                <filter id="hgActiveGlow" x="-25%" y="-25%" width="150%" height="150%">
+                  <feGaussianBlur stdDeviation="5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
 
-            <img
-              src="/heart.png.png"
-              alt="Anatomical illustration of the human heart"
-              className="heart-demo-image"
-              loading="lazy"
-            />
+              {/* Outer pericardial / myocardial silhouette */}
+              <path
+                d="M196 92 C148 70, 96 105, 96 168 C96 244, 152 308, 224 352 C292 316, 330 250, 326 176 C322 114, 274 80, 226 96 Z"
+                fill="url(#hgMyocardium)"
+                stroke="rgba(116, 207, 198, 0.28)"
+                strokeWidth="2.5"
+              />
+
+              {/* Superior & Inferior Vena Cava vessels (oxygen-poor return) */}
+              <path
+                d="M126 32 L126 116 C126 122, 152 122, 152 116 L152 32 Z"
+                fill="#0369a1"
+                stroke="#38bdf8"
+                strokeOpacity="0.45"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M124 274 L124 338 L150 338 L150 268 Z"
+                fill="#0369a1"
+                stroke="#38bdf8"
+                strokeOpacity="0.45"
+                strokeWidth="1.5"
+              />
+
+              {/* Pulmonary Artery Trunk branching out */}
+              <path
+                d="M194 180 C190 124, 196 86, 232 76 L278 72 L278 96 L236 100 C218 104, 218 130, 218 180 Z"
+                fill="#0284c7"
+                stroke="#38bdf8"
+                strokeOpacity="0.45"
+                strokeWidth="1.5"
+              />
+
+              {/* Aortic Arch */}
+              <path
+                d="M214 176 C214 102, 230 42, 266 36 C296 32, 314 58, 316 112 L292 114 C290 74, 280 58, 264 60 C244 64, 238 110, 238 176 Z"
+                fill="#be123c"
+                stroke="#fb7185"
+                strokeOpacity="0.55"
+                strokeWidth="1.6"
+              />
+
+              {/* Pulmonary Veins entering Left Atrium */}
+              <path
+                d="M306 130 L356 120 L360 138 L308 148 Z M308 158 L360 164 L358 182 L306 176 Z"
+                fill="#e11d48"
+                stroke="#fda4af"
+                strokeOpacity="0.5"
+                strokeWidth="1.4"
+              />
+
+              {/* 1. RIGHT ATRIUM (anatomical right = viewer left-upper) */}
+              <g
+                className={`heart-svg-region ${activeVisual === "rightAtrium" ? "is-highlighted" : ""}`}
+                filter={activeVisual === "rightAtrium" ? "url(#hgActiveGlow)" : undefined}
+                {...regionInteractionProps("rightAtrium")}
+              >
+                <path
+                  d="M110 124 C106 154, 114 186, 138 198 L178 184 L176 118 C154 106, 120 108, 110 124 Z"
+                  fill="url(#hgOxygenPoor)"
+                  className="region-shape"
+                  stroke="#7dd3fc"
+                />
+                <text x="142" y="158" className="region-code-label">RA</text>
+              </g>
+
+              {/* 2. RIGHT VENTRICLE (anatomical right-lower = viewer left-lower) */}
+              <g
+                className={`heart-svg-region ${activeVisual === "rightVentricle" ? "is-highlighted" : ""}`}
+                filter={activeVisual === "rightVentricle" ? "url(#hgActiveGlow)" : undefined}
+                {...regionInteractionProps("rightVentricle")}
+              >
+                <path
+                  d="M126 208 C124 252, 158 302, 206 326 L204 202 L144 198 Z"
+                  fill="url(#hgOxygenPoor)"
+                  className="region-shape"
+                  stroke="#38bdf8"
+                />
+                <text x="166" y="264" className="region-code-label">RV</text>
+              </g>
+
+              {/* 3. LEFT ATRIUM (anatomical left-upper = viewer right-upper) */}
+              <g
+                className={`heart-svg-region ${activeVisual === "leftAtrium" ? "is-highlighted" : ""}`}
+                filter={activeVisual === "leftAtrium" ? "url(#hgActiveGlow)" : undefined}
+                {...regionInteractionProps("leftAtrium")}
+              >
+                <path
+                  d="M242 122 C268 112, 304 126, 308 158 C310 176, 294 192, 272 196 L236 184 Z"
+                  fill="url(#hgOxygenRich)"
+                  className="region-shape"
+                  stroke="#fda4af"
+                />
+                <text x="274" y="160" className="region-code-label">LA</text>
+              </g>
+
+              {/* 4. LEFT VENTRICLE (thick muscular apex) */}
+              <g
+                className={`heart-svg-region ${activeVisual === "leftVentricle" ? "is-highlighted" : ""}`}
+                filter={activeVisual === "leftVentricle" ? "url(#hgActiveGlow)" : undefined}
+                {...regionInteractionProps("leftVentricle")}
+              >
+                <path
+                  d="M220 202 L222 332 C268 308, 306 254, 302 204 L270 198 Z"
+                  fill="url(#hgOxygenRich)"
+                  className="region-shape"
+                  stroke="#fb7185"
+                />
+                <text x="260" y="266" className="region-code-label">LV</text>
+              </g>
+
+              {/* 5. HEART VALVES (Tricuspid, Pulmonary, Mitral, Aortic rings) */}
+              <g
+                className={`heart-svg-region heart-svg-valves ${activeVisual === "valves" ? "is-highlighted" : ""}`}
+                filter={activeVisual === "valves" ? "url(#hgActiveGlow)" : undefined}
+                {...regionInteractionProps("valves")}
+              >
+                <ellipse cx="158" cy="196" rx="18" ry="8" className="valve-ring" />
+                <ellipse cx="204" cy="178" rx="13" ry="7" className="valve-ring" />
+                <ellipse cx="256" cy="194" rx="18" ry="8" className="valve-ring" />
+                <ellipse cx="226" cy="176" rx="13" ry="7" className="valve-ring" />
+              </g>
+
+              {/* 6. CORONARY ARTERIES (LAD & Circumflex epicardial branches) */}
+              <g
+                className={`heart-svg-region heart-svg-coronary ${activeVisual === "coronary" ? "is-highlighted" : ""}`}
+                filter={activeVisual === "coronary" ? "url(#hgActiveGlow)" : undefined}
+                {...regionInteractionProps("coronary")}
+              >
+                <path
+                  d="M214 188 C210 226, 212 268, 224 316"
+                  fill="none"
+                  strokeWidth="14"
+                  stroke="transparent"
+                />
+                <path
+                  d="M214 188 C210 226, 212 268, 224 316 M212 232 C192 246, 178 266, 170 284 M213 244 C236 252, 258 266, 274 282 M234 196 C264 202, 290 212, 306 230"
+                  fill="none"
+                  className="coronary-branch"
+                />
+              </g>
+            </svg>
 
             <div className="heart-beat-caption">
-              <span className="heart-beat-wave">
+              <span className="heart-beat-wave" aria-hidden="true">
                 <Activity size={16} />
               </span>
-
-              <span>{t.heartbeat}</span>
+              <span>
+                {t.heartbeat}: <strong>{t.regionLabels[activeVisual]}</strong>
+              </span>
             </div>
-
           </div>
 
           <div className="heart-visual-footer">
@@ -327,69 +509,59 @@ function HeartExplorer() {
               {t.valvesArteries}
             </span>
           </div>
-
         </div>
 
         <div className="heart-information-card">
-
           <div className="heart-info-top">
-            <span className="heart-info-icon">
+            <span className="heart-info-icon" aria-hidden="true">
               <Info size={19} />
             </span>
-
             <span>{t.guide}</span>
           </div>
 
-          <div className="heart-selected-indicator">
-            <span
-              style={{ background: regionColors[selectedRegion] }}
-            />
-            {t.selected}
-          </div>
+          <div ref={infoBodyRef} className="heart-info-animated-body">
+            <div className="heart-selected-indicator">
+              <span style={{ background: regionColors[selectedRegion] }} />
+              {t.selected}
+            </div>
 
-          <h3>{selected.name}</h3>
+            <h3>{selected.name}</h3>
+            <p className="heart-info-subtitle">{selected.subtitle}</p>
+            <div className="heart-info-divider" />
 
-          <p className="heart-info-subtitle">
-            {selected.subtitle}
-          </p>
+            <div className="heart-info-block">
+              <h4>{t.whatIs}</h4>
+              <p>{selected.description}</p>
+            </div>
 
-          <div className="heart-info-divider" />
+            <div className="heart-info-block">
+              <h4>{t.whatDoes}</h4>
+              <p>{selected.function}</p>
+            </div>
 
-          <div className="heart-info-block">
-            <h4>{t.whatIs}</h4>
-            <p>{selected.description}</p>
-          </div>
-
-          <div className="heart-info-block">
-            <h4>{t.whatDoes}</h4>
-            <p>{selected.function}</p>
-          </div>
-
-          <div className="heart-fact-box">
-            <HeartPulse size={20} />
-
-            <div>
-              <strong>{t.didYouKnow}</strong>
-              <p>{selected.fact}</p>
+            <div className="heart-fact-box">
+              <HeartPulse size={20} aria-hidden="true" />
+              <div>
+                <strong>{t.didYouKnow}</strong>
+                <p>{selected.fact}</p>
+              </div>
             </div>
           </div>
 
           <div className="heart-region-picker">
             <h4>{t.exploreAnother}</h4>
-
             <div className="heart-region-buttons">
               {regionButtons.map((region) => (
                 <button
                   type="button"
                   key={region}
-                  className={
-                    selectedRegion === region ? "active" : ""
-                  }
+                  className={selectedRegion === region ? "active" : ""}
                   onClick={() => selectRegion(region)}
                   aria-pressed={selectedRegion === region}
+                  {...getRippleProps()}
                 >
                   {t.regionLabels[region]}
-                  <ChevronRight size={15} />
+                  <ChevronRight size={15} aria-hidden="true" />
                 </button>
               ))}
             </div>
@@ -398,21 +570,19 @@ function HeartExplorer() {
           <button
             type="button"
             className="heart-reset-button"
-            onClick={() => setSelectedRegion("leftVentricle")}
+            onClick={() => selectRegion("leftVentricle")}
+            {...getRippleProps()}
           >
-            <RotateCcw size={15} />
+            <RotateCcw size={15} aria-hidden="true" />
             {t.reset}
           </button>
-
         </div>
       </div>
 
       <div className="heart-explorer-note">
-        <Info size={17} />
-
+        <Info size={17} aria-hidden="true" />
         <p>{t.disclaimer}</p>
       </div>
-
     </section>
   );
 }

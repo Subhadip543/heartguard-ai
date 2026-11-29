@@ -12,7 +12,7 @@
   padding: 40px 20px;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-sans, "DM Sans", -apple-system, sans-serif);
+  font-family: var(--font-sans, "Inter", -apple-system, sans-serif);
   position: relative;
   overflow: hidden;
   transition: background-color 0.3s ease, color 0.3s ease;
@@ -69,7 +69,7 @@
 
 .login-logo {
   text-align: center;
-  font-family: var(--font-heading, "Manrope", sans-serif);
+  font-family: var(--font-heading, "Inter", sans-serif);
   font-size: 1.65rem;
   font-weight: 800;
   color: var(--primary);
@@ -93,7 +93,7 @@
 .login-card h2 {
   text-align: center;
   color: var(--text);
-  font-family: var(--font-heading, "Manrope", sans-serif);
+  font-family: var(--font-heading, "Inter", sans-serif);
   font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: -0.5px;
@@ -246,7 +246,7 @@
   border: none;
   border-radius: 10px;
   background: linear-gradient(135deg, var(--primary), var(--secondary));
-  color: #ffffff;
+  color: var(--btn-primary-text, #ffffff);
   font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: 0.3px;

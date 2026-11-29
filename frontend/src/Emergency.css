@@ -17,9 +17,11 @@
   display: flex;
   min-height: 100vh;
   padding: 0;
-  background: var(--emergency-bg);
+  background-color: var(--emergency-bg);
+  background-image: var(--page-bg-gradient);
+  background-attachment: fixed;
   color: var(--emergency-text);
-  font-family: var(--font-sans, "DM Sans", -apple-system, sans-serif);
+  font-family: var(--font-sans, "Inter", -apple-system, sans-serif);
   transition: background-color 0.3s ease, color 0.3s ease;
   overflow-x: hidden;
 }
@@ -45,15 +47,15 @@
 :root[data-theme="dark"] .emergency-page,
 [data-theme="dark"] .emergency-page,
 html[data-theme="dark"] .emergency-page {
-  --emergency-bg: #0b151a;
-  --emergency-card: #122127;
-  --emergency-text: #e6f6f5;
-  --emergency-muted: #8caab0;
-  --emergency-border: #243e45;
-  --emergency-primary: #06b6d4;
-  --emergency-primary-dark: #2dd4bf;
-  --emergency-soft: #172d34;
-  --emergency-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  --emergency-bg: var(--bg);
+  --emergency-card: var(--surface);
+  --emergency-text: var(--text);
+  --emergency-muted: var(--text-secondary);
+  --emergency-border: var(--border);
+  --emergency-primary: var(--primary);
+  --emergency-primary-dark: var(--primary-dark);
+  --emergency-soft: var(--primary-light);
+  --emergency-shadow: var(--shadow-md);
 }
 
 /* =========================================
@@ -112,7 +114,7 @@ html[data-theme="dark"] .emergency-page {
 
 .emergency-page .emergency-header h1 {
   margin: 0 0 6px;
-  font-family: var(--font-heading, "Manrope", sans-serif);
+  font-family: var(--font-heading, "Inter", sans-serif);
   font-size: 1.75rem;
   font-weight: 800;
   color: var(--emergency-text);
@@ -150,7 +152,7 @@ html[data-theme="dark"] .emergency-page {
 
 .emergency-page .back-dashboard:hover {
   background: var(--emergency-primary);
-  color: #ffffff;
+  color: var(--btn-primary-text, #ffffff);
   border-color: var(--emergency-primary);
   transform: translateY(-2px);
   box-shadow: 0 4px 14px rgba(8, 127, 140, 0.25);
@@ -162,8 +164,8 @@ html[data-theme="dark"] .emergency-page {
 
 .emergency-content {
   flex: 1;
-  padding: 28px 36px 40px;
-  max-width: 1360px;
+  padding: 28px 36px 88px;
+  max-width: 1400px;
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
@@ -215,7 +217,7 @@ html[data-theme="dark"] .emergency-page {
 
 .quick-bar-notice strong {
   display: block;
-  font-family: var(--font-heading, "Manrope", sans-serif);
+  font-family: var(--font-heading, "Inter", sans-serif);
   font-size: 1.125rem;
   font-weight: 800;
   color: #dc2626;
@@ -280,8 +282,7 @@ html[data-theme="dark"] .emergency-page {
   border: 1px solid var(--emergency-border);
   border-radius: 20px;
   box-shadow: var(--emergency-shadow);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  position: relative;
 }
 
 .emergency-page .section-heading {
@@ -295,7 +296,7 @@ html[data-theme="dark"] .emergency-page {
 
 .emergency-page .section-heading h2 {
   margin: 0 0 6px;
-  font-family: var(--font-heading, "Manrope", sans-serif);
+  font-family: var(--font-heading, "Inter", sans-serif);
   color: var(--emergency-text);
   font-size: 1.35rem;
   font-weight: 800;
@@ -361,7 +362,7 @@ html[data-theme="dark"] .emergency-page {
 
 .location-button:hover:not(:disabled) {
   background: var(--emergency-primary);
-  color: #ffffff;
+  color: var(--btn-primary-text, #ffffff);
   transform: translateY(-2px);
   box-shadow: 0 4px 14px rgba(8, 127, 140, 0.25);
 }
@@ -373,7 +374,7 @@ html[data-theme="dark"] .emergency-page {
 
 .hospital-search-button {
   background: var(--emergency-primary);
-  color: #ffffff;
+  color: var(--btn-primary-text, #ffffff);
   border-color: var(--emergency-primary);
 }
 
@@ -451,7 +452,7 @@ html[data-theme="dark"] .emergency-page {
   border-radius: 12px;
   border: none;
   background: var(--emergency-primary);
-  color: #ffffff;
+  color: var(--btn-primary-text, #ffffff);
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
@@ -547,14 +548,109 @@ html[data-theme="dark"] .emergency-page {
   z-index: 1;
 }
 
-/* Fullscreen Mode */
+/* Autocomplete Suggestions Dropdown */
+.location-suggestions-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 1400;
+  background: var(--surface-elevated, var(--surface));
+  border: 1px solid var(--border-strong, var(--emergency-border));
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg, 0 14px 30px rgba(0, 0, 0, 0.28));
+  max-height: 256px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.location-suggestion-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 0.8125rem;
+  color: var(--emergency-muted);
+}
+
+.location-suggestion-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--emergency-text);
+  border-radius: 8px;
+  padding: 9px 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.location-suggestion-item svg {
+  color: var(--emergency-primary);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.location-suggestion-item:hover,
+.location-suggestion-item.is-active {
+  background: var(--surface-hover, rgba(57, 176, 164, 0.12));
+}
+
+.location-suggestion-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.location-suggestion-text strong {
+  font-size: 0.84375rem;
+  font-weight: 600;
+  color: var(--emergency-text);
+  line-height: 1.3;
+}
+
+.location-suggestion-text span {
+  font-size: 0.75rem;
+  color: var(--emergency-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Fullscreen Mode & Viewport Body Lock */
+body.hg-map-fullscreen-open {
+  overflow: hidden !important;
+}
+
+body.hg-map-fullscreen-open .hg-mobile-shell,
+body.hg-map-fullscreen-open .hg-mobile-topbar,
+body.hg-map-fullscreen-open .hg-mobile-bottom-nav,
+body.hg-map-fullscreen-open .global-theme-toggle,
+body.hg-map-fullscreen-open .hc-settings-trigger,
+body.hg-map-fullscreen-open .dashboard-sidebar-component {
+  display: none !important;
+}
+
 .emergency-map.map-fullscreen {
   position: fixed !important;
+  inset: 0 !important;
   top: 0 !important;
   left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
-  z-index: 99999 !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  z-index: 2147483000 !important;
   margin: 0 !important;
   border-radius: 0 !important;
   border: none !important;
@@ -562,8 +658,20 @@ html[data-theme="dark"] .emergency-page {
 }
 
 .emergency-map.map-fullscreen .leaflet-map {
-  height: 100vh !important;
-  min-height: 100vh !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100dvh !important;
+}
+
+.emergency-map.map-fullscreen .map-action-overlay {
+  top: max(14px, env(safe-area-inset-top, 14px));
+  right: max(14px, env(safe-area-inset-right, 14px));
+  z-index: 1200;
+}
+
+.emergency-map.map-fullscreen .leaflet-top.leaflet-left {
+  top: max(10px, env(safe-area-inset-top, 10px));
+  left: max(10px, env(safe-area-inset-left, 10px));
 }
 
 .map-action-overlay {
@@ -591,7 +699,7 @@ html[data-theme="dark"] .emergency-page {
 
 .map-fullscreen-btn:hover {
   background: var(--emergency-primary);
-  color: #ffffff;
+  color: var(--btn-primary-text, #ffffff);
   border-color: var(--emergency-primary);
   transform: translateY(-2px);
 }
@@ -646,7 +754,7 @@ html[data-theme="dark"] .emergency-page {
   display: inline-block;
   padding: 6px 12px;
   background: var(--emergency-primary);
-  color: #ffffff;
+  color: var(--btn-primary-text, #ffffff);
   border: none;
   border-radius: 8px;
   font-size: 0.75rem;
@@ -661,11 +769,11 @@ html[data-theme="dark"] .emergency-page {
 
 [data-theme="dark"] .leaflet-popup-content-wrapper,
 [data-theme="dark"] .leaflet-popup-tip {
-  background: #14242a;
+  background: var(--surface-elevated);
 }
 
 [data-theme="dark"] .leaflet-popup-content {
-  color: #e6f6f5;
+  color: var(--text);
 }
 
 /* =========================================
@@ -686,7 +794,7 @@ html[data-theme="dark"] .emergency-page {
 
 .results-header h3 {
   margin: 0;
-  font-family: var(--font-heading, "Manrope", sans-serif);
+  font-family: var(--font-heading, "Inter", sans-serif);
   color: var(--emergency-text);
   font-size: 1.15rem;
   font-weight: 800;
@@ -743,11 +851,11 @@ html[data-theme="dark"] .emergency-page {
 }
 
 .hospital-result-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 18px 22px;
+  gap: 18px;
+  padding: 18px 20px;
   border: 1px solid var(--emergency-border);
   border-radius: 14px;
   background: var(--emergency-bg);
@@ -775,7 +883,7 @@ html[data-theme="dark"] .emergency-page {
 
 .hospital-card-header h4 {
   margin: 0;
-  font-family: var(--font-heading, "Manrope", sans-serif);
+  font-family: var(--font-heading, "Inter", sans-serif);
   font-size: 1rem;
   font-weight: 800;
   color: var(--emergency-text);
@@ -820,12 +928,16 @@ html[data-theme="dark"] .emergency-page {
 
 .directions-button {
   flex-shrink: 0;
+  justify-self: end;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 11px 18px;
+  min-width: 128px;
+  min-height: 40px;
+  padding: 10px 18px;
   background: var(--emergency-primary);
-  color: #ffffff;
+  color: var(--btn-primary-text, #ffffff);
   border: none;
   border-radius: 12px;
   font-size: 0.875rem;
@@ -845,9 +957,200 @@ html[data-theme="dark"] .emergency-page {
    EMERGENCY CONTACTS & WARNING
    ========================================= */
 
+.emergency-locator-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+.emergency-locator-grid--map-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.emergency-locator-grid--split {
+  grid-template-columns: minmax(380px, 0.92fr) minmax(0, 1.08fr);
+  gap: 24px;
+}
+
+@media (min-width: 1024px) {
+  .emergency-locator-grid--split .emergency-map:not(.map-fullscreen) {
+    position: sticky;
+    top: 24px;
+    height: 520px;
+    min-height: 520px;
+  }
+
+  .emergency-locator-grid--split .emergency-map:not(.map-fullscreen) .leaflet-map {
+    height: 520px;
+    min-height: 520px;
+  }
+}
+
+.emergency-locator-grid .emergency-map {
+  margin: 0;
+  height: 460px;
+}
+
+.emergency-locator-grid--map-only .emergency-map {
+  height: 460px;
+}
+
+.emergency-contacts-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.emergency-contact-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--emergency-bg);
+  border: 1px solid var(--emergency-border);
+}
+
+.emergency-contact-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.emergency-contact-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.emergency-contact-title-row strong {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--emergency-text);
+}
+
+.emergency-contact-rel {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  background: var(--primary-light, rgba(57, 176, 164, 0.14));
+  color: var(--emergency-primary);
+}
+
+.emergency-contact-phone {
+  font-size: 0.84375rem;
+  color: var(--emergency-muted);
+}
+
+.emergency-contact-call-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--btn-primary-bg, var(--emergency-primary));
+  color: var(--btn-primary-text, #041019) !important;
+  text-decoration: none;
+  font-size: 0.84375rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.emergency-contact-call-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.emergency-contacts-empty {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--emergency-bg);
+  border: 1px dashed var(--emergency-border);
+  color: var(--emergency-muted);
+  font-size: 0.84375rem;
+}
+
+.emergency-locator-grid .hospital-results {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.emergency-locator-grid .hospital-cards-grid {
+  padding-right: 0;
+}
+
+.hospital-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--emergency-border);
+  background: var(--emergency-bg);
+  color: var(--emergency-muted);
+}
+
+.hospital-filter-row input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--emergency-text);
+  font-family: inherit;
+  font-size: 0.84375rem;
+}
+
+.hospital-result-card {
+  cursor: pointer;
+}
+
+.hospital-result-card.is-selected {
+  border-color: var(--emergency-primary);
+  background: var(--primary-light, rgba(57, 176, 164, 0.08));
+}
+
+.contacts-section-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.contacts-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border-accent);
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 0.84375rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 .emergency-page .contacts-section h2 {
   margin: 0 0 8px;
-  font-family: var(--font-heading, "Manrope", sans-serif);
+  font-family: var(--font-heading, "Inter", sans-serif);
   font-size: 1.25rem;
   font-weight: 800;
   color: var(--emergency-text);
@@ -864,7 +1167,7 @@ html[data-theme="dark"] .emergency-page {
   padding: 14px 18px;
   background: var(--emergency-bg);
   border-radius: 12px;
-  border-left: 4px solid var(--emergency-primary);
+  border: 1px solid var(--emergency-border);
   color: var(--emergency-muted);
   font-size: 0.8125rem;
   line-height: 1.6;
@@ -882,7 +1185,7 @@ html[data-theme="dark"] .emergency-page {
 .emergency-page .medical-warning h3 {
   margin: 0 0 10px;
   color: #dc2626;
-  font-family: var(--font-heading, "Manrope", sans-serif);
+  font-family: var(--font-heading, "Inter", sans-serif);
   font-size: 1.125rem;
   font-weight: 800;
 }
@@ -1003,28 +1306,72 @@ html[data-theme="dark"] .emergency-page {
   }
 
   .hospital-result-card {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
 
   .directions-button {
     width: 100%;
+    justify-self: stretch;
     justify-content: center;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 1023px) {
+  .emergency-locator-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .emergency-locator-grid .emergency-map {
+    height: 320px;
+  }
+
+  .emergency-locator-grid .hospital-cards-grid {
+    max-height: none;
+  }
+}
+
+@media (max-width: 767px) {
   .emergency-page .emergency-header {
-    padding: 18px 16px;
-    flex-direction: column;
-    align-items: flex-start;
+    display: none;
   }
 
   .emergency-content {
-    padding: 16px 14px 28px;
+    padding: 12px 12px 24px;
+    gap: 14px;
   }
 
+  .emergency-quick-bar {
+    padding: 14px;
+    border-radius: 14px;
+    gap: 12px;
+  }
+
+  .emergency-page .hospital-section,
+  .emergency-page .contacts-section {
+    padding: 16px 14px;
+    border-radius: 14px;
+  }
+
+  .emergency-locator-grid .emergency-map:not(.map-fullscreen),
+  .emergency-map:not(.map-fullscreen) .leaflet-map {
+    height: 240px !important;
+    min-height: 240px !important;
+  }
+
+  .emergency-contact-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .emergency-contact-call-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
   .emergency-page .emergency-header h1 {
-    font-size: 1.45rem;
+    font-size: 1.35rem;
   }
 }

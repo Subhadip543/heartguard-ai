@@ -1,20 +1,72 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070b12" />
     <meta
       name="description"
-      content="HeartGuard AI provides heart-health awareness, risk assessment, healthcare resources and emergency support."
+      content="HeartGuard AI — Clinical cardiovascular risk assessment powered by calibrated ML, patient longitudinal tracking, and live emergency hospital discovery."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="HeartGuard AI | Cardiovascular Intelligence Platform" />
+    <meta
+      property="og:description"
+      content="Precision 11-feature cardiovascular risk assessment, longitudinal clinical history, AI clinical assistant, and live emergency locator."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="HeartGuard AI | Cardiovascular Intelligence Platform" />
+    <meta
+      name="twitter:description"
+      content="Precision cardiovascular risk assessment and clinical heart-health platform."
+    />
+    <script>
+      (function () {
+        try {
+          var savedTheme = localStorage.getItem("heartcare-theme");
+          var theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+          var root = document.documentElement;
+          root.setAttribute("data-theme", theme);
+
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) {
+            metaTheme.setAttribute("content", theme === "light" ? "#f8fafc" : "#070b12");
+          }
+
+          var fontSize = localStorage.getItem("hc-font-size");
+          if (["small", "normal", "large", "extra-large"].indexOf(fontSize) !== -1) {
+            root.dataset.hcFontSize = fontSize;
+          }
+
+          var highContrast = localStorage.getItem("hc-high-contrast");
+          if (highContrast === "true" || highContrast === "false") {
+            root.dataset.hcHighContrast = highContrast;
+          }
+
+          var reducedMotion = localStorage.getItem("hc-reduced-motion");
+          if (reducedMotion === "true" || reducedMotion === "false") {
+            root.dataset.hcReducedMotion = reducedMotion;
+          }
+
+          var lang = localStorage.getItem("hc-language");
+          var langCodes = { English: "en", Hindi: "hi", Bengali: "bn" };
+          if (lang && langCodes[lang]) {
+            root.lang = langCodes[lang];
+            root.dataset.hcLanguage = lang;
+          }
+        } catch (e) {
+          // Ignore storage read restrictions in sandboxed environments
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&family=Manrope:wght@500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <title>HeartGuard AI | Heart Health Platform</title>
+    <title>HeartGuard AI | Cardiovascular Intelligence Platform</title>
   </head>
   <body>
     <div id="root"></div>

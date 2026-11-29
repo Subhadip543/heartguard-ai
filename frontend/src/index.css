@@ -1,4 +1,18 @@
-* {
+/* ==========================================================================
+   HEARTGUARD AI — BASE STYLESHEET ENTRY
+   Note on Tailwind CSS 4:
+   `@tailwindcss/vite` is installed in package.json / vite.config.js, but global
+   `@import "tailwindcss";` is intentionally deferred in Phase 1 because
+   Tailwind Preflight resets (* margin/padding/border, ul/ol list-style,
+   h1-h6 inheritance, svg display:block) and Tailwind @theme tokens
+   (--font-sans, --shadow-sm, --shadow-lg) conflict with unlayered rules across
+   existing legacy page stylesheets (~17,959 lines). Scoped UI primitives in
+   src/components/ui/ui.css consume centralized tokens from theme.css cleanly.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -8,5 +22,5 @@ html {
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-sans, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
 }

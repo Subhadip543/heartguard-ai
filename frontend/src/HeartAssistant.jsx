@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -7,7 +8,6 @@ import {
   Bot,
   User,
   Plus,
-  Trash2,
   HeartPulse,
   ShieldAlert,
   RotateCcw,
@@ -15,6 +15,7 @@ import {
 
 import { useTheme } from "./context/useTheme";
 import DashboardSidebar from "./DashboardSidebar";
+import { sendAiChatMessage } from "./api/cvdClient";
 import "./HeartAssistant.css";
 
 // ========================================
@@ -175,27 +176,91 @@ function getLanguage(language) {
 // HEART ASSISTANT COMPONENT
 // ========================================
 
+function buildContextWelcomeMessage(ctx) {
+  if (!ctx) return null;
+  const m = ctx.summaryMetrics || {};
+  const parts = [
+    `I have your recent **Heart Health Assessment** summary in front of me so we can discuss it together:`,
+    ``,
+    `- **Assessment Result**: ${ctx.resultLabel}`,
+    m.bloodPressure ? `- **Blood Pressure**: ${m.bloodPressure}` : null,
+    m.cholesterol ? `- **Cholesterol**: ${m.cholesterol}` : null,
+    m.bloodGlucose ? `- **Blood Glucose**: ${m.bloodGlucose}` : null,
+    m.bmi ? `- **Body Mass Index**: ${m.bmi}` : null,
+    m.lifestyle ? `- **Lifestyle**: ${m.lifestyle}` : null,
+    ``,
+    `Note that this automated screening is informational only and not a medical diagnosis. What part of your assessment would you like to ask about?`,
+  ].filter((line) => line !== null);
+  return parts.join("\n");
+}
+
+function buildContextPromptPrefix(ctx) {
+  if (!ctx) return "";
+  const m = ctx.summaryMetrics || {};
+  const factors = Array.isArray(ctx.factorsToDiscuss) && ctx.factorsToDiscuss.length > 0
+    ? ctx.factorsToDiscuss.join("; ")
+    : "None highlighted";
+  return (
+    `[Patient Assessment Context — Informational Only, Not a Medical Diagnosis] ` +
+    `Outcome: ${ctx.resultLabel}. ` +
+    `Age/Gender: ${m.age || "N/A"} ${m.gender || ""}. ` +
+    `Blood Pressure: ${m.bloodPressure || "N/A"}. ` +
+    `Cholesterol: ${m.cholesterol || "N/A"}. ` +
+    `Blood Glucose: ${m.bloodGlucose || "N/A"}. ` +
+    `BMI: ${m.bmi || "N/A"}. ` +
+    `Lifestyle: ${m.lifestyle || "N/A"}. ` +
+    `Factors noted to discuss: ${factors}. ` +
+    `Please answer warmly in plain language without diagnosing or quoting internal model metadata.\n\nUser Question: `
+  );
+}
+
 function HeartAssistant() {
   const { language } = useTheme();
+  const location = useLocation();
+  const passedAssessmentContext = location.state?.assessmentContext || null;
 
   const selectedLanguage = getLanguage(language);
   const t = translations[selectedLanguage] || translations.English;
 
-  const [messages, setMessages] = useState(() => [
-    {
-      role: "assistant",
-      content: t.welcomeMessage,
-      isError: false,
-    },
-  ]);
+  const [assessmentContext, setAssessmentContext] = useState(
+    () => passedAssessmentContext
+  );
+  const [prevPassedContext, setPrevPassedContext] = useState(passedAssessmentContext);
+
+  const [messages, setMessages] = useState(() => {
+    const starter = passedAssessmentContext
+      ? buildContextWelcomeMessage(passedAssessmentContext)
+      : t.welcomeMessage;
+    return [
+      {
+        role: "assistant",
+        content: starter,
+        isError: false,
+      },
+    ];
+  });
+
+  if (passedAssessmentContext && passedAssessmentContext !== prevPassedContext) {
+    setPrevPassedContext(passedAssessmentContext);
+    setAssessmentContext(passedAssessmentContext);
+    setMessages([
+      {
+        role: "assistant",
+        content: buildContextWelcomeMessage(passedAssessmentContext),
+        isError: false,
+      },
+    ]);
+  }
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
   const chatEndRef = useRef(null);
+  const textareaRef = useRef(null);
 
-  // Update initial welcome message when language changes if no conversation started
+  // Update initial welcome message when language changes if no conversation started and no active assessment context
   useEffect(() => {
+    if (assessmentContext) return;
     setMessages((previousMessages) => {
       if (
         previousMessages.length === 1 &&
@@ -211,7 +276,7 @@ function HeartAssistant() {
       }
       return previousMessages;
     });
-  }, [selectedLanguage, t.welcomeMessage]);
+  }, [selectedLanguage, t.welcomeMessage, assessmentContext]);
 
   // Auto-scroll to the latest message
   useEffect(() => {
@@ -257,23 +322,15 @@ function HeartAssistant() {
             content: msg.content,
           }));
 
-        const response = await fetch("/api/v1/ai/chat", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            message: messageText,
-            history: historyPayload,
-            language: selectedLanguage,
-          }),
+        const contextualMessage = assessmentContext
+          ? `${buildContextPromptPrefix(assessmentContext)}${messageText}`
+          : messageText;
+
+        const data = await sendAiChatMessage({
+          message: contextualMessage,
+          history: historyPayload,
+          language: selectedLanguage,
         });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.detail || t.requestError);
-        }
 
         setMessages((prev) => [
           ...prev,
@@ -297,7 +354,7 @@ function HeartAssistant() {
         setLoading(false);
       }
     },
-    [input, loading, messages, selectedLanguage, t.errorMessage, t.requestError]
+    [input, loading, messages, selectedLanguage, assessmentContext, t.errorMessage]
   );
 
   // ========================================
@@ -305,6 +362,7 @@ function HeartAssistant() {
   // ========================================
 
   const clearChat = () => {
+    setAssessmentContext(null);
     setMessages([
       {
         role: "assistant",
@@ -320,9 +378,26 @@ function HeartAssistant() {
   // ========================================
 
   const handleSubmit = (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!input.trim() || loading) return;
     sendMessage(input);
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
+  };
+
+  const handleTextareaChange = (e) => {
+    setInput(e.target.value);
+    const el = e.target;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+  };
+
+  const handleTextareaKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit();
+    }
   };
 
   // ========================================
@@ -336,19 +411,13 @@ function HeartAssistant() {
 
       {/* Main Chat */}
       <main className="heart-chat-main">
-        {/* Educational Health Assistant Banner */}
-        <div className="chat-preview-banner">
-          <ShieldAlert size={16} />
-          <span>{t.infoNotice}</span>
-        </div>
-
-        {/* Header */}
+        {/* Compact Header */}
         <header className="heart-chat-header">
           <div className="chat-header-left">
             <div className="online-indicator">
-              <Bot size={23} />
+              <Bot size={21} />
             </div>
-            <div>
+            <div className="chat-header-titles">
               <h3>{t.headerTitle}</h3>
               <span>{t.headerSubtitle}</span>
             </div>
@@ -356,35 +425,29 @@ function HeartAssistant() {
 
           <div className="chat-header-actions">
             <button
+              type="button"
               className="chat-action-btn new-chat-btn"
               onClick={clearChat}
               title={t.newConversation}
             >
-              <Plus size={17} />
+              <Plus size={16} aria-hidden="true" />
               <span>{t.newConversation}</span>
-            </button>
-
-            <button
-              className="chat-action-btn clear-chat-btn"
-              onClick={clearChat}
-              title={t.clearTitle}
-            >
-              <Trash2 size={17} />
-              <span>{t.clearChat}</span>
             </button>
           </div>
         </header>
 
-        {/* Messages */}
-        <section className="heart-chat-messages">
-          {/* Welcome Section */}
-          <div className="chat-welcome">
-            <div className="welcome-icon">
-              <HeartPulse size={35} />
+        {/* Scrollable Messages */}
+        <section className="heart-chat-messages" aria-live="polite">
+          {/* Compact Welcome Header — shown only before user sends first message */}
+          {messages.length <= 1 && (
+            <div className="chat-welcome">
+              <div className="welcome-icon" aria-hidden="true">
+                <HeartPulse size={26} />
+              </div>
+              <h2>{t.welcomeTitle}</h2>
+              <p>{t.welcomeDescription}</p>
             </div>
-            <h2>{t.welcomeTitle}</h2>
-            <p>{t.welcomeDescription}</p>
-          </div>
+          )}
 
           {/* Chat Messages */}
           {messages.map((msg, index) => (
@@ -471,7 +534,14 @@ function HeartAssistant() {
           <div className="chat-suggestions">
             <h4>{t.suggestionsTitle}</h4>
             <div className="suggestion-list">
-              {t.suggestions.map((question, index) => (
+              {(assessmentContext
+                ? [
+                    "What does this assessment result mean for me in simple terms?",
+                    "What questions should I ask my doctor about these readings?",
+                    "What daily habits support healthy blood pressure and cholesterol?",
+                  ]
+                : t.suggestions
+              ).map((question, index) => (
                 <button
                   key={index}
                   onClick={() => sendMessage(question)}
@@ -484,14 +554,16 @@ function HeartAssistant() {
           </div>
         )}
 
-        {/* Input Area */}
+        {/* Fixed Bottom Composer Area */}
         <div className="chat-input-area">
           <form className="chat-input-form" onSubmit={handleSubmit}>
-            <input
-              type="text"
+            <textarea
+              ref={textareaRef}
+              rows={1}
               placeholder={t.placeholder}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={handleTextareaChange}
+              onKeyDown={handleTextareaKeyDown}
               disabled={loading}
               aria-label={t.placeholder}
             />
@@ -502,13 +574,13 @@ function HeartAssistant() {
               className="send-message-btn"
               aria-label={t.sendButton}
             >
-              <Send size={20} />
+              <Send size={18} />
             </button>
           </form>
 
-          {/* Medical Disclaimer */}
+          {/* Concise Safety Notice */}
           <div className="chat-disclaimer">
-            <ShieldAlert size={14} />
+            <ShieldAlert size={13} aria-hidden="true" />
             <span>{t.disclaimer}</span>
           </div>
         </div>

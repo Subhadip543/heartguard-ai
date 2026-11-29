@@ -1,458 +1,779 @@
-
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  User,
   Activity,
-  Stethoscope,
+  Check,
+  Ruler,
   ShieldAlert,
+  User,
 } from "lucide-react";
 import DashboardSidebar from "../DashboardSidebar";
+import { Alert, Button, SelectControl } from "../components/ui";
+import {
+  CvdApiError,
+  clearAuthSession,
+  createCvdAssessment,
+  getAuthToken,
+  predictCvdGuest,
+} from "../api/cvdClient";
 import "./HeartAssessment.css";
 
-const categoricalFields = [
-  {
-    name: "sex",
-    label: "Sex",
-    options: [
-      { value: "0", label: "Female" },
-      { value: "1", label: "Male" },
-    ],
-  },
-  {
-    name: "cp",
-    label: "Chest Pain Type",
-    options: [
-      { value: "1", label: "Typical angina" },
-      { value: "2", label: "Atypical angina" },
-      { value: "3", label: "Non-anginal pain" },
-      { value: "4", label: "Asymptomatic" },
-    ],
-  },
-  {
-    name: "fbs",
-    label: "Fasting Blood Sugar",
-    options: [
-      { value: "0", label: "120 mg/dL or below" },
-      { value: "1", label: "Above 120 mg/dL" },
-    ],
-  },
-  {
-    name: "restecg",
-    label: "Resting ECG",
-    options: [
-      { value: "0", label: "Normal" },
-      { value: "1", label: "ST-T wave abnormality" },
-      { value: "2", label: "Left ventricular hypertrophy" },
-    ],
-  },
-  {
-    name: "exang",
-    label: "Exercise-Induced Angina",
-    options: [
-      { value: "0", label: "No" },
-      { value: "1", label: "Yes" },
-    ],
-  },
-  {
-    name: "slope",
-    label: "ST Segment Slope",
-    options: [
-      { value: "1", label: "Upsloping" },
-      { value: "2", label: "Flat" },
-      { value: "3", label: "Downsloping" },
-    ],
-  },
-  {
-    name: "thal",
-    label: "Thalassemia",
-    options: [
-      { value: "3", label: "Normal" },
-      { value: "6", label: "Fixed defect" },
-      { value: "7", label: "Reversible defect" },
-    ],
-  },
-];
+const INITIAL_FORM_STATE = {
+  age: "",
+  gender: "",
+  height: "",
+  weight: "",
+  ap_hi: "",
+  ap_lo: "",
+  cholesterol: "",
+  gluc: "",
+  smoke: "",
+  alco: "",
+  active: "",
+};
 
-const numericalFields = [
-  {
-    name: "trestbps",
-    label: "Resting Blood Pressure",
-    unit: "mmHg",
-    min: 1,
-    max: 300,
-    placeholder: "Example: 120",
-  },
-  {
-    name: "chol",
-    label: "Serum Cholesterol",
-    unit: "mg/dL",
-    min: 1,
-    max: 1000,
-    placeholder: "Example: 200",
-  },
-  {
-    name: "thalach",
-    label: "Maximum Heart Rate",
-    unit: "bpm",
-    min: 1,
-    max: 300,
-    placeholder: "Example: 150",
-  },
-  {
-    name: "oldpeak",
-    label: "ST Depression (Oldpeak)",
-    unit: "",
-    min: -5,
-    max: 10,
-    step: "0.1",
-    placeholder: "Example: 1.5",
-  },
-];
+const MEASUREMENT_LIMITS = {
+  height: { label: "Height", unit: "cm", min: 120, max: 220 },
+  weight: { label: "Weight", unit: "kg", min: 30, max: 250 },
+  ap_hi: { label: "Systolic Blood Pressure", unit: "mmHg", min: 70, max: 250 },
+  ap_lo: { label: "Diastolic Blood Pressure", unit: "mmHg", min: 40, max: 150 },
+};
 
-function HeartAssessment() {
+function parseRequiredNumber(rawValue, fieldMeta) {
+  const trimmed = String(rawValue ?? "").trim();
+  if (trimmed === "") {
+    return {
+      value: null,
+      error: `Please enter ${fieldMeta.label.toLowerCase()} (${fieldMeta.min}–${fieldMeta.max} ${fieldMeta.unit}).`,
+    };
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed)) {
+    return {
+      value: null,
+      error: `${fieldMeta.label} must be a valid number (${fieldMeta.min}–${fieldMeta.max} ${fieldMeta.unit}).`,
+    };
+  }
+  if (parsed < fieldMeta.min || parsed > fieldMeta.max) {
+    return {
+      value: null,
+      error: `${fieldMeta.label} must be between ${fieldMeta.min} and ${fieldMeta.max} ${fieldMeta.unit}.`,
+    };
+  }
+  return { value: parsed, error: null };
+}
+
+function getStoredPatientName() {
+  try {
+    const raw = sessionStorage.getItem("heartcarePatient");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const resolvedName = parsed?.name || parsed?.full_name;
+    return typeof resolvedName === "string" && resolvedName.trim()
+      ? resolvedName.trim()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function HeartAssessment() {
   const navigate = useNavigate();
-
+  const errorAlertRef = useRef(null);
+  const submitLockRef = useRef(false);
+  const [formData, setFormData] = useState(INITIAL_FORM_STATE);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [authExpired, setAuthExpired] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  const isAuthenticated = Boolean(getAuthToken());
 
+  const stepOneDone = Boolean(
+    String(formData.age).trim() && String(formData.gender).trim()
+  );
+  const stepTwoDone = Boolean(
+    String(formData.height).trim() &&
+      String(formData.weight).trim() &&
+      String(formData.ap_hi).trim() &&
+      String(formData.ap_lo).trim()
+  );
+  const stepThreeDone = Boolean(
+    String(formData.cholesterol).trim() &&
+      String(formData.gluc).trim() &&
+      String(formData.smoke).trim() !== "" &&
+      String(formData.alco).trim() !== "" &&
+      String(formData.active).trim() !== ""
+  );
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
+    if (error) setError("");
+    if (authExpired) setAuthExpired(false);
+  };
+
+  const handleReset = () => {
+    setFormData(INITIAL_FORM_STATE);
+    setFieldErrors({});
     setError("");
-    setLoading(true);
+    setAuthExpired(false);
+  };
 
-    const formData = new FormData(event.currentTarget);
+  const validateAndBuildPayload = () => {
+    const nextFieldErrors = {};
 
-    const getNumber = (name) => {
-      const value = formData.get(name);
+    const rawAge = String(formData.age).trim();
+    const age = Number(rawAge);
+    if (rawAge === "" || !Number.isFinite(age) || age < 18 || age > 120) {
+      nextFieldErrors.age = "Enter age between 18 and 120 years.";
+    }
 
-      return value === "" || value === null
-        ? null
-        : Number(value);
+    const gender = Number.parseInt(formData.gender, 10);
+    if (![1, 2].includes(gender)) {
+      nextFieldErrors.gender = "Select Female or Male.";
+    }
+
+    const heightResult = parseRequiredNumber(formData.height, MEASUREMENT_LIMITS.height);
+    if (heightResult.error) nextFieldErrors.height = heightResult.error;
+
+    const weightResult = parseRequiredNumber(formData.weight, MEASUREMENT_LIMITS.weight);
+    if (weightResult.error) nextFieldErrors.weight = weightResult.error;
+
+    const apHiResult = parseRequiredNumber(formData.ap_hi, MEASUREMENT_LIMITS.ap_hi);
+    if (apHiResult.error) nextFieldErrors.ap_hi = apHiResult.error;
+
+    const apLoResult = parseRequiredNumber(formData.ap_lo, MEASUREMENT_LIMITS.ap_lo);
+    if (apLoResult.error) nextFieldErrors.ap_lo = apLoResult.error;
+
+    if (
+      apHiResult.value !== null &&
+      apLoResult.value !== null &&
+      apLoResult.value >= apHiResult.value
+    ) {
+      nextFieldErrors.ap_lo = "Diastolic BP must be lower than Systolic BP.";
+    }
+
+    const cholesterol = Number.parseInt(formData.cholesterol, 10);
+    if (![1, 2, 3].includes(cholesterol)) {
+      nextFieldErrors.cholesterol = "Select cholesterol level.";
+    }
+
+    const gluc = Number.parseInt(formData.gluc, 10);
+    if (![1, 2, 3].includes(gluc)) {
+      nextFieldErrors.gluc = "Select glucose level.";
+    }
+
+    const smoke = Number.parseInt(formData.smoke, 10);
+    if (![0, 1].includes(smoke)) {
+      nextFieldErrors.smoke = "Select smoking status.";
+    }
+
+    const alco = Number.parseInt(formData.alco, 10);
+    if (![0, 1].includes(alco)) {
+      nextFieldErrors.alco = "Select alcohol intake status.";
+    }
+
+    const active = Number.parseInt(formData.active, 10);
+    if (![0, 1].includes(active)) {
+      nextFieldErrors.active = "Select physical activity status.";
+    }
+
+    const errorKeys = Object.keys(nextFieldErrors);
+    if (errorKeys.length > 0) {
+      return {
+        fieldErrors: nextFieldErrors,
+        error: nextFieldErrors[errorKeys[0]],
+      };
+    }
+
+    return {
+      payload: {
+        age,
+        gender,
+        height: heightResult.value,
+        weight: weightResult.value,
+        ap_hi: apHiResult.value,
+        ap_lo: apLoResult.value,
+        cholesterol,
+        gluc,
+        smoke,
+        alco,
+        active,
+      },
     };
+  };
 
-    const patient = {
-      age: getNumber("age"),
-      sex: getNumber("sex"),
-      cp: getNumber("cp"),
-      trestbps: getNumber("trestbps"),
-      chol: getNumber("chol"),
-      fbs: getNumber("fbs"),
-      restecg: getNumber("restecg"),
-      thalach: getNumber("thalach"),
-      exang: getNumber("exang"),
-      oldpeak: getNumber("oldpeak"),
-      slope: getNumber("slope"),
-      ca: getNumber("ca"),
-      thal: getNumber("thal"),
-    };
+  const hasInvertedBloodPressure = (() => {
+    const hiTrim = String(formData.ap_hi).trim();
+    const loTrim = String(formData.ap_lo).trim();
+    if (!hiTrim || !loTrim) return false;
+    const hi = Number(hiTrim);
+    const lo = Number(loTrim);
+    return Number.isFinite(hi) && Number.isFinite(lo) && lo >= hi;
+  })();
 
-    const token = sessionStorage.getItem("heartcareToken");
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submitLockRef.current || isSubmitting) return;
 
-    // Authenticated patients save their assessments.
-    // Guests receive predictions without database storage.
-    const endpoint = token
-      ? "/api/v1/assessments"
-      : "/api/v1/predict";
+    const validation = validateAndBuildPayload();
+    if (validation.error) {
+      setFieldErrors(validation.fieldErrors || {});
+      setError(validation.error);
+      requestAnimationFrame(() => {
+        errorAlertRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      });
+      return;
+    }
+
+    setFieldErrors({});
+    setError("");
+    setAuthExpired(false);
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+
+    const payload = validation.payload;
+    const token = getAuthToken();
 
     try {
-      const headers = {
-        "Content-Type": "application/json",
-      };
-
       if (token) {
-        headers.Authorization = `Bearer ${token}`;
+        const detail = await createCvdAssessment(payload);
+        navigate(`/result?id=${encodeURIComponent(detail.id)}`, {
+          state: {
+            schemaType: "cvd",
+            assessmentId: detail.id,
+            isSaved: true,
+            patientName: getStoredPatientName(),
+            cvdData: detail,
+          },
+        });
+      } else {
+        const prediction = await predictCvdGuest(payload);
+        navigate("/result", {
+          state: {
+            schemaType: "cvd",
+            assessmentId: null,
+            isSaved: false,
+            patientName: null,
+            cvdData: {
+              ...payload,
+              prediction_probability: prediction.prediction_probability,
+              predicted_class: prediction.predicted_class,
+              threshold: prediction.threshold,
+              quality_flags: prediction.quality_flags,
+              features_processed: prediction.features_processed,
+              model_name:
+                prediction.model_metadata?.model_name || "cvd_70k_gbdt",
+              model_version:
+                prediction.model_metadata?.model_version || null,
+              model_sha256:
+                prediction.model_metadata?.model_sha256 || null,
+              disclaimer: prediction.disclaimer,
+            },
+          },
+        });
       }
-
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          patient,
-          threshold: 0.5,
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        if (response.status === 401 && token) {
-          sessionStorage.removeItem("heartcareToken");
-          sessionStorage.removeItem("heartcarePatient");
-
-          throw new Error(
-            "Your session has expired. Please log in again and retry your assessment."
-          );
-        }
-
-        const message = Array.isArray(data.detail)
-          ? data.detail.map((item) => item.msg).join(", ")
-          : data.detail || "Assessment request failed.";
-
-        throw new Error(message);
-      }
-
-      // The authenticated endpoint returns a saved assessment.
-      // The guest endpoint returns only a prediction.
-      const result = {
-        ...data,
-        saved: Boolean(token),
-      };
-
-      console.log("HeartGuard assessment result:", result);
-
-      navigate("/result", {
-        state: {
-          patient,
-          prediction: result,
-          assessmentId: token ? data.id : null,
-          isSaved: Boolean(token),
-        },
-      });
     } catch (err) {
-      console.error("Assessment error:", err);
-
-      setError(
-        err instanceof TypeError
-          ? "Cannot connect to the server. Please check whether the backend is running."
-          : err.message || "Unable to complete the assessment."
-      );
+      if (err instanceof CvdApiError && err.isAuthError) {
+        clearAuthSession();
+        setAuthExpired(true);
+        setError(
+          "Your session expired or is no longer valid. Please sign in again to save assessments, or resubmit as a guest."
+        );
+      } else {
+        setError(
+          err?.message ||
+            "Unable to complete the cardiovascular model evaluation. Please try again."
+        );
+      }
     } finally {
-      setLoading(false);
+      submitLockRef.current = false;
+      setIsSubmitting(false);
     }
-  }
+  };
+
+  const completedSteps =
+    (stepOneDone ? 1 : 0) + (stepTwoDone ? 1 : 0) + (stepThreeDone ? 1 : 0);
+  const activeStep = !stepOneDone ? 1 : !stepTwoDone ? 2 : 3;
+  const activeStepTitle =
+    activeStep === 1
+      ? "Demographics"
+      : activeStep === 2
+        ? "Body & BP"
+        : "Labs & Lifestyle";
+  const progressPct = Math.round((completedSteps / 3) * 100);
 
   return (
     <div className="assessment-page">
-      <DashboardSidebar activeKey="/assessment" />
+      <DashboardSidebar />
 
-      <div className="assessment-page-main">
+      <main className="assessment-page-main">
         <header className="assessment-header">
-          <h1>HeartGuard AI</h1>
-          <Link to="/dashboard">Back to Dashboard</Link>
+          <h1>Heart Health Assessment</h1>
         </header>
 
-        <main className="assessment-container">
-        <section className="assessment-heading">
-          <h2>Heart Health Assessment</h2>
-          <p>
-            Enter the available clinical measurements and
-            examination results for an educational heart
-            disease prediction.
-          </p>
-        </section>
-
-        {/* Step Progress Indicator */}
-        <div className="assessment-steps-indicator" aria-label="Assessment progress">
-          <div className="step-badge active">
-            <span className="step-circle">1</span>
-            <span className="step-title">Personal Info</span>
-          </div>
-          <div className="step-connector" />
-          <div className="step-badge active">
-            <span className="step-circle">2</span>
-            <span className="step-title">Measurements</span>
-          </div>
-          <div className="step-connector" />
-          <div className="step-badge active">
-            <span className="step-circle">3</span>
-            <span className="step-title">Diagnostics</span>
-          </div>
-        </div>
-
-        <div className="emergency-warning">
-          <div className="emergency-warning-icon">
-            <ShieldAlert size={20} />
-          </div>
-          <div>
-            <strong>Important Emergency Notice</strong>
+        <div className="assessment-container">
+          <div className="assessment-heading">
             <p>
-              If you currently have severe or new chest pain,
-              serious difficulty breathing, or fainting, seek
-              emergency medical help immediately. Do not wait
-              to complete this questionnaire.
-            </p>
-          </div>
-        </div>
-
-        <form
-          className="assessment-form"
-          onSubmit={handleSubmit}
-        >
-          <section className="assessment-section">
-            <div className="section-title-wrap">
-              <div className="section-icon-badge">
-                <User size={18} />
-              </div>
-              <h3>1. Personal Information</h3>
-            </div>
-
-            <div className="assessment-grid">
-              <div className="form-group">
-                <label htmlFor="age">Age (years)</label>
-                <input
-                  id="age"
-                  type="number"
-                  name="age"
-                  min="1"
-                  max="120"
-                  placeholder="Enter your age"
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="sex">Sex</label>
-                <select
-                  id="sex"
-                  name="sex"
-                  defaultValue=""
-                >
-                  <option value="">Not provided</option>
-                  <option value="0">Female</option>
-                  <option value="1">Male</option>
-                </select>
-              </div>
-            </div>
-          </section>
-
-          <section className="assessment-section">
-            <div className="section-title-wrap">
-              <div className="section-icon-badge">
-                <Activity size={18} />
-              </div>
-              <div>
-                <h3>2. Clinical Measurements</h3>
-                <p className="section-description">
-                  Enter measurements from clinical examinations.
-                  Leave a field empty if unavailable.
-                </p>
-              </div>
-            </div>
-
-            <div className="assessment-grid">
-              {numericalFields.map((field) => (
-                <div
-                  className="form-group"
-                  key={field.name}
-                >
-                  <label htmlFor={field.name}>
-                    {field.label}
-                    {field.unit ? ` (${field.unit})` : ""}
-                  </label>
-
-                  <input
-                    id={field.name}
-                    type="number"
-                    name={field.name}
-                    min={field.min}
-                    max={field.max}
-                    step={field.step || "1"}
-                    placeholder={field.placeholder}
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="assessment-section">
-            <div className="section-title-wrap">
-              <div className="section-icon-badge">
-                <Stethoscope size={18} />
-              </div>
-              <div>
-                <h3>3. Clinical Examination Results</h3>
-                <p className="section-description">
-                  Select recorded examination results where
-                  available. Do not guess values.
-                </p>
-              </div>
-            </div>
-
-            <div className="assessment-grid">
-              {categoricalFields.map((field) => (
-                <div
-                  className="form-group"
-                  key={field.name}
-                >
-                  <label htmlFor={field.name}>
-                    {field.label}
-                  </label>
-
-                  <select
-                    id={field.name}
-                    name={field.name}
-                    defaultValue=""
-                  >
-                    <option value="">Not provided</option>
-
-                    {field.options.map((option) => (
-                      <option
-                        key={option.value}
-                        value={option.value}
-                      >
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-
-              <div className="form-group">
-                <label htmlFor="ca">
-                  Number of Major Vessels (CA)
-                </label>
-
-                <select
-                  id="ca"
-                  name="ca"
-                  defaultValue=""
-                >
-                  <option value="">Not provided</option>
-                  <option value="0">0</option>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                </select>
-              </div>
-            </div>
-          </section>
-
-          <div className="assessment-disclaimer">
-            <strong>Medical Disclaimer</strong>
-            <p>
-              HeartGuard AI is an educational prototype.
-              Its machine learning predictions are not a
-              medical diagnosis, are not clinically validated,
-              and must not replace professional medical
-              evaluation.
+              Complete all required measurements and lifestyle factors to run
+              your cardiovascular assessment.
             </p>
           </div>
 
-          {error && (
-            <div
-              className="assessment-error"
-              role="alert"
-            >
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            className="assessment-submit"
-            disabled={loading}
+          {/* Desktop Horizontal Stepper */}
+          <div
+            className="assessment-stepper-desktop hg-tabular"
+            aria-label="Form completion progress"
           >
-            {loading
-              ? "Generating Prediction..."
-              : "Generate Prediction Report →"}
-          </button>
-        </form>
+            <div className="stepper-track" aria-hidden="true">
+              <div
+                className="stepper-track-fill"
+                style={{ width: `${stepTwoDone ? 100 : stepOneDone ? 50 : 0}%` }}
+              />
+            </div>
+
+            {[
+              { num: 1, title: "Demographics", done: stepOneDone },
+              { num: 2, title: "Body & BP", done: stepTwoDone },
+              { num: 3, title: "Labs & Lifestyle", done: stepThreeDone },
+            ].map((step) => {
+              const isActive = activeStep === step.num && !step.done;
+              return (
+                <div
+                  key={step.num}
+                  className={`stepper-node ${step.done ? "is-done" : ""} ${
+                    isActive ? "is-active" : ""
+                  }`}
+                >
+                  <span className="stepper-circle">
+                    {step.done ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : step.num}
+                  </span>
+                  <span className="stepper-label">{step.title}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Mobile Compact Progress Bar */}
+          <div className="assessment-stepper-mobile hg-tabular" aria-label="Form completion progress">
+            <div className="stepper-mobile-row">
+              <span className="stepper-mobile-count">
+                Step {activeStep} of 3 · {activeStepTitle}
+              </span>
+              <span className="stepper-mobile-pct">{progressPct}%</span>
+            </div>
+            <div className="stepper-mobile-track" aria-hidden="true">
+              <div
+                className="stepper-mobile-fill"
+                style={{ width: `${Math.max(12, progressPct)}%` }}
+              />
+            </div>
+          </div>
+
+          <form
+            className="assessment-form"
+            onSubmit={handleSubmit}
+            noValidate
+          >
+            {/* Section 1: Demographics */}
+            <section className="assessment-section">
+              <div className="section-title-wrap">
+                <div className="section-icon-badge">
+                  <User size={19} aria-hidden="true" />
+                </div>
+                <div>
+                  <h3>1. Demographics</h3>
+                </div>
+              </div>
+
+              <div className="assessment-grid">
+                <div className={`form-group ${fieldErrors.age ? "has-error" : ""}`}>
+                  <label htmlFor="age">
+                    Age (Years) <span className="required-star">*</span>
+                  </label>
+                  <input
+                    id="age"
+                    type="number"
+                    inputMode="numeric"
+                    className="hg-tabular"
+                    name="age"
+                    placeholder="e.g. 52 (18–120)"
+                    min="18"
+                    max="120"
+                    step="1"
+                    value={formData.age}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(fieldErrors.age)}
+                    required
+                  />
+                  {fieldErrors.age ? (
+                    <small className="field-error" role="alert">{fieldErrors.age}</small>
+                  ) : (
+                    <small className="input-hint">18–120 years</small>
+                  )}
+                </div>
+
+                <div className={`form-group ${fieldErrors.gender ? "has-error" : ""}`}>
+                  <label htmlFor="gender">
+                    Gender <span className="required-star">*</span>
+                  </label>
+                  <SelectControl
+                    id="gender"
+                    name="gender"
+                    value={formData.gender}
+                    onChange={handleChange}
+                    invalid={Boolean(fieldErrors.gender)}
+                    required
+                    placeholder="Select gender"
+                    ariaLabel="Gender"
+                    options={[
+                      { value: "1", label: "Female" },
+                      { value: "2", label: "Male" },
+                    ]}
+                  />
+                  {fieldErrors.gender && (
+                    <small className="field-error" role="alert">{fieldErrors.gender}</small>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* Section 2: Required Physical Measurements & Blood Pressure */}
+            <section className="assessment-section">
+              <div className="section-title-wrap">
+                <div className="section-icon-badge">
+                  <Ruler size={19} aria-hidden="true" />
+                </div>
+                <div>
+                  <h3>2. Physical Measurements &amp; Blood Pressure</h3>
+                </div>
+              </div>
+
+              <div className="assessment-grid">
+                <div className={`form-group ${fieldErrors.height ? "has-error" : ""}`}>
+                  <label htmlFor="height">
+                    Height (cm) <span className="required-star">*</span>
+                  </label>
+                  <input
+                    id="height"
+                    type="number"
+                    inputMode="decimal"
+                    className="hg-tabular"
+                    name="height"
+                    placeholder="e.g. 168 (120–220 cm)"
+                    min="120"
+                    max="220"
+                    step="0.1"
+                    value={formData.height}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(fieldErrors.height)}
+                    required
+                  />
+                  {fieldErrors.height ? (
+                    <small className="field-error" role="alert">{fieldErrors.height}</small>
+                  ) : (
+                    <small className="input-hint">120–220 cm</small>
+                  )}
+                </div>
+
+                <div className={`form-group ${fieldErrors.weight ? "has-error" : ""}`}>
+                  <label htmlFor="weight">
+                    Weight (kg) <span className="required-star">*</span>
+                  </label>
+                  <input
+                    id="weight"
+                    type="number"
+                    inputMode="decimal"
+                    className="hg-tabular"
+                    name="weight"
+                    placeholder="e.g. 70 (30–250 kg)"
+                    min="30"
+                    max="250"
+                    step="0.1"
+                    value={formData.weight}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(fieldErrors.weight)}
+                    required
+                  />
+                  {fieldErrors.weight ? (
+                    <small className="field-error" role="alert">{fieldErrors.weight}</small>
+                  ) : (
+                    <small className="input-hint">30–250 kg</small>
+                  )}
+                </div>
+
+                <div className={`form-group ${fieldErrors.ap_hi ? "has-error" : ""}`}>
+                  <label htmlFor="ap_hi">
+                    Systolic BP (mmHg) <span className="required-star">*</span>
+                  </label>
+                  <input
+                    id="ap_hi"
+                    type="number"
+                    inputMode="numeric"
+                    className="hg-tabular"
+                    name="ap_hi"
+                    placeholder="e.g. 120 (70–250)"
+                    min="70"
+                    max="250"
+                    step="1"
+                    value={formData.ap_hi}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(fieldErrors.ap_hi)}
+                    required
+                  />
+                  {fieldErrors.ap_hi ? (
+                    <small className="field-error" role="alert">{fieldErrors.ap_hi}</small>
+                  ) : (
+                    <small className="input-hint">Upper reading (70–250 mmHg)</small>
+                  )}
+                </div>
+
+                <div className={`form-group ${fieldErrors.ap_lo ? "has-error" : ""}`}>
+                  <label htmlFor="ap_lo">
+                    Diastolic BP (mmHg) <span className="required-star">*</span>
+                  </label>
+                  <input
+                    id="ap_lo"
+                    type="number"
+                    inputMode="numeric"
+                    className="hg-tabular"
+                    name="ap_lo"
+                    placeholder="e.g. 80 (40–150)"
+                    min="40"
+                    max="150"
+                    step="1"
+                    value={formData.ap_lo}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(fieldErrors.ap_lo)}
+                    required
+                  />
+                  {fieldErrors.ap_lo ? (
+                    <small className="field-error" role="alert">{fieldErrors.ap_lo}</small>
+                  ) : (
+                    <small className="input-hint">Lower reading (40–150 mmHg)</small>
+                  )}
+                </div>
+              </div>
+
+              {hasInvertedBloodPressure && (
+                <Alert
+                  variant="warning"
+                  title="Check Blood Pressure Values"
+                  className="assessment-inline-alert-top"
+                >
+                  <p>
+                    Diastolic BP must be lower than Systolic BP before submitting.
+                  </p>
+                </Alert>
+              )}
+            </section>
+
+            {/* Section 3: Labs & Lifestyle */}
+            <section className="assessment-section">
+              <div className="section-title-wrap">
+                <div className="section-icon-badge">
+                  <Activity size={19} aria-hidden="true" />
+                </div>
+                <div>
+                  <h3>3. Lab Categories &amp; Lifestyle</h3>
+                </div>
+              </div>
+
+              <div className="assessment-grid assessment-grid--labs">
+                <div className={`form-group ${fieldErrors.cholesterol ? "has-error" : ""}`}>
+                  <label htmlFor="cholesterol">
+                    Cholesterol Level <span className="required-star">*</span>
+                  </label>
+                  <SelectControl
+                    id="cholesterol"
+                    name="cholesterol"
+                    value={formData.cholesterol}
+                    onChange={handleChange}
+                    invalid={Boolean(fieldErrors.cholesterol)}
+                    required
+                    placeholder="Select cholesterol level"
+                    ariaLabel="Cholesterol Level"
+                    options={[
+                      { value: "1", label: "Normal" },
+                      { value: "2", label: "Above Normal" },
+                      { value: "3", label: "Well Above Normal" },
+                    ]}
+                  />
+                  {fieldErrors.cholesterol && (
+                    <small className="field-error" role="alert">{fieldErrors.cholesterol}</small>
+                  )}
+                </div>
+
+                <div className={`form-group ${fieldErrors.gluc ? "has-error" : ""}`}>
+                  <label htmlFor="gluc">
+                    Glucose Level <span className="required-star">*</span>
+                  </label>
+                  <SelectControl
+                    id="gluc"
+                    name="gluc"
+                    value={formData.gluc}
+                    onChange={handleChange}
+                    invalid={Boolean(fieldErrors.gluc)}
+                    required
+                    placeholder="Select glucose level"
+                    ariaLabel="Glucose Level"
+                    options={[
+                      { value: "1", label: "Normal" },
+                      { value: "2", label: "Above Normal" },
+                      { value: "3", label: "Well Above Normal" },
+                    ]}
+                  />
+                  {fieldErrors.gluc && (
+                    <small className="field-error" role="alert">{fieldErrors.gluc}</small>
+                  )}
+                </div>
+
+                <div className={`form-group ${fieldErrors.smoke ? "has-error" : ""}`}>
+                  <label htmlFor="smoke">
+                    Smoking Status <span className="required-star">*</span>
+                  </label>
+                  <SelectControl
+                    id="smoke"
+                    name="smoke"
+                    value={formData.smoke}
+                    onChange={handleChange}
+                    invalid={Boolean(fieldErrors.smoke)}
+                    required
+                    placeholder="Select smoking status"
+                    ariaLabel="Smoking Status"
+                    options={[
+                      { value: "0", label: "No" },
+                      { value: "1", label: "Yes" },
+                    ]}
+                  />
+                  {fieldErrors.smoke && (
+                    <small className="field-error" role="alert">{fieldErrors.smoke}</small>
+                  )}
+                </div>
+
+                <div className={`form-group ${fieldErrors.alco ? "has-error" : ""}`}>
+                  <label htmlFor="alco">
+                    Alcohol Intake <span className="required-star">*</span>
+                  </label>
+                  <SelectControl
+                    id="alco"
+                    name="alco"
+                    value={formData.alco}
+                    onChange={handleChange}
+                    invalid={Boolean(fieldErrors.alco)}
+                    required
+                    placeholder="Select alcohol intake"
+                    ariaLabel="Alcohol Intake"
+                    options={[
+                      { value: "0", label: "No" },
+                      { value: "1", label: "Yes" },
+                    ]}
+                  />
+                  {fieldErrors.alco && (
+                    <small className="field-error" role="alert">{fieldErrors.alco}</small>
+                  )}
+                </div>
+
+                <div className={`form-group ${fieldErrors.active ? "has-error" : ""}`}>
+                  <label htmlFor="active">
+                    Physical Activity <span className="required-star">*</span>
+                  </label>
+                  <SelectControl
+                    id="active"
+                    name="active"
+                    value={formData.active}
+                    onChange={handleChange}
+                    invalid={Boolean(fieldErrors.active)}
+                    required
+                    placeholder="Select activity status"
+                    ariaLabel="Physical Activity"
+                    options={[
+                      { value: "1", label: "Yes, Physically Active" },
+                      { value: "0", label: "No, Inactive" },
+                    ]}
+                  />
+                  {fieldErrors.active && (
+                    <small className="field-error" role="alert">{fieldErrors.active}</small>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <Alert
+              variant="neutral"
+              icon={<ShieldAlert size={18} aria-hidden="true" />}
+              title="Informational Screening Notice"
+            >
+              <p>
+                This cardiovascular assessment provides informational risk
+                estimates only and is not a medical diagnosis. Discuss your
+                results with a qualified healthcare professional.
+              </p>
+            </Alert>
+
+            {error && (
+              <div ref={errorAlertRef}>
+                <Alert
+                  variant="error"
+                  onDismiss={() => {
+                    setError("");
+                    setAuthExpired(false);
+                  }}
+                  actions={
+                    authExpired ? (
+                      <Link to="/login" className="hg-btn hg-btn--outline hg-btn--sm">
+                        Go to Sign In
+                      </Link>
+                    ) : null
+                  }
+                >
+                  {error}
+                </Alert>
+              </div>
+            )}
+
+            <div className="assessment-actions-row">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={isSubmitting}
+                className="assessment-submit-btn"
+              >
+                {isSubmitting
+                  ? "Analyzing Assessment..."
+                  : isAuthenticated
+                    ? "Evaluate & Save Assessment"
+                    : "Get Assessment Result"}
+              </Button>
+
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                onClick={handleReset}
+                disabled={isSubmitting}
+              >
+                Clear Form
+              </Button>
+            </div>
+          </form>
+        </div>
       </main>
-      </div>
     </div>
   );
 }
-
-export default HeartAssessment;

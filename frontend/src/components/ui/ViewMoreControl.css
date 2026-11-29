@@ -1,0 +1,44 @@
+.hg-view-more-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.hg-view-more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-accent, rgba(57, 176, 164, 0.34));
+  background: var(--glass-bg, var(--primary-light));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--primary);
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 0.84375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-standard, ease),
+    border-color 160ms var(--ease-standard, ease),
+    transform 140ms var(--ease-standard, ease);
+}
+
+.hg-view-more-btn:hover {
+  background: var(--primary-light, rgba(57, 176, 164, 0.16));
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.hg-view-more-btn:active {
+  transform: scale(0.98);
+}
+
+.hg-view-more-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

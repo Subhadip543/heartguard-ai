@@ -1,16 +1,20 @@
 import { useTheme } from "./context/useTheme";
 import { useMemo, useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   Stethoscope,
   CalendarDays,
   IndianRupee,
-  ArrowLeft,
   X,
-  UserRound
+  UserRound,
+  RotateCcw
 } from "lucide-react";
 import DashboardSidebar from "./DashboardSidebar";
+import { SelectControl, ViewMoreControl } from "./components/ui";
+import { useProgressiveList } from "./utils/useProgressiveList";
+import { getRippleProps } from "./utils/ripple";
+import { animateStaggeredEntrance } from "./utils/gsapAnimations";
 
 import "./FindDoctors.css";
 
@@ -269,6 +273,23 @@ function FindDoctors() {
     });
   }, [searchTerm, specialization, specializationLabels]);
 
+  const {
+    visibleItems: displayedDoctors,
+    isExpanded: doctorsExpanded,
+    canToggle: canToggleDoctors,
+    remainingCount: remainingDoctors,
+    toggleExpanded: toggleDoctorsExpanded,
+  } = useProgressiveList(filteredDoctors, {
+    mobileInitial: 3,
+    desktopInitial: 6,
+    resetKey: `${searchTerm}|${specialization}`,
+  });
+
+  useEffect(() => {
+    const grid = document.querySelector(".doctors-grid");
+    return animateStaggeredEntrance(grid, ".doctor-card", { stagger: 0.04, y: 12 });
+  }, [displayedDoctors.length, specialization, searchTerm]);
+
   function openBooking(doctor) {
     setSelectedDoctor(doctor);
     setConfirmation("");
@@ -356,38 +377,21 @@ function FindDoctors() {
       <DashboardSidebar activeKey="/find-doctors" />
 
       <div className="find-doctors-page-main">
-        <header className="find-doctors-header">
-          <div className="find-doctors-brand">
-            <div className="find-doctors-brand-icon">
-              <Stethoscope size={25} />
-            </div>
-            <div>
-              <h2>HeartGuard AI</h2>
-              <p>{t.directory}</p>
-            </div>
-          </div>
-
-          <Link to="/dashboard" className="back-dashboard-link">
-            <ArrowLeft size={17} />
-            {t.dashboard}
-          </Link>
-        </header>
-
         <main className="find-doctors-main">
         <section className="doctors-intro">
-          <span className="doctors-eyebrow">{t.eyebrow}</span>
           <h1>{t.heading}</h1>
           <p>{t.intro}</p>
         </section>
 
         <section className="doctor-search-panel">
           <div className="doctor-search-box">
-            <Search size={20} />
+            <Search size={18} aria-hidden="true" />
             <input
               type="text"
               placeholder={t.search}
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
+              aria-label="Search doctors by name or specialization"
             />
           </div>
 
@@ -395,16 +399,19 @@ function FindDoctors() {
             <label htmlFor="specialization-filter">
               {t.specialization}
             </label>
-            <select
+            <SelectControl
               id="specialization-filter"
+              name="specialization"
               value={specialization}
               onChange={(event) => setSpecialization(event.target.value)}
-            >
-              <option value="All">{t.allSpecializations}</option>
-              <option value="Cardiologist">{t.cardiologist}</option>
-              <option value="Cardiac Surgeon">{t.cardiacSurgeon}</option>
-              <option value="General Physician">{t.generalPhysician}</option>
-            </select>
+              ariaLabel={t.specialization}
+              options={[
+                { value: "All", label: t.allSpecializations },
+                { value: "Cardiologist", label: t.cardiologist },
+                { value: "Cardiac Surgeon", label: t.cardiacSurgeon },
+                { value: "General Physician", label: t.generalPhysician },
+              ]}
+            />
           </div>
         </section>
 
@@ -415,11 +422,25 @@ function FindDoctors() {
               {filteredDoctors.length} {t.doctorFound}
             </p>
           </div>
+
+          {(searchTerm.trim() !== "" || specialization !== "All") && (
+            <button
+              type="button"
+              className="doctor-reset-filters-btn"
+              onClick={() => {
+                setSearchTerm("");
+                setSpecialization("All");
+              }}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>{t.clear}</span>
+            </button>
+          )}
         </div>
 
         <section className="doctors-grid">
           {filteredDoctors.length > 0 ? (
-            filteredDoctors.map((doctor) => (
+            displayedDoctors.map((doctor) => (
               <article className="doctor-card" key={doctor.id}>
                 <div className="doctor-card-top">
                   <div className="doctor-avatar">
@@ -460,6 +481,7 @@ function FindDoctors() {
                   type="button"
                   className="book-appointment-btn"
                   onClick={() => openBooking(doctor)}
+                  {...getRippleProps()}
                 >
                   {t.book}
                 </button>
@@ -482,6 +504,14 @@ function FindDoctors() {
             </div>
           )}
         </section>
+
+        <ViewMoreControl
+          canToggle={canToggleDoctors}
+          isExpanded={doctorsExpanded}
+          remainingCount={remainingDoctors}
+          onToggle={toggleDoctorsExpanded}
+          itemLabel="doctors"
+        />
 
         <p className="doctors-demo-notice">
           {t.demoNotice}

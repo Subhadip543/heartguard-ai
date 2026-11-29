@@ -1,0 +1,296 @@
+.hg-trend-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 22px 26px 20px;
+  border: 1px solid var(--glass-border, var(--border));
+  border-radius: 16px;
+  background: var(--glass-bg, var(--surface-secondary, var(--surface)));
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: var(--glass-highlight-inset, inset 0 1px 0 rgba(255, 255, 255, 0.05)), var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.hg-trend-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.hg-trend-title-group {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.hg-trend-title-group h3 {
+  font-family: var(--font-heading, "Inter", sans-serif);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 2px;
+  letter-spacing: -0.015em;
+}
+
+.hg-trend-title-group p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.hg-trend-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.hg-trend-active-pill,
+.hg-trend-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 0.78125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hg-trend-active-pill {
+  background: var(--primary-light, rgba(57, 176, 164, 0.12));
+  border: 1px solid var(--border-accent, rgba(57, 176, 164, 0.24));
+  color: var(--text);
+}
+
+.hg-trend-pill-date {
+  color: var(--text-muted);
+}
+
+.hg-trend-metric-chip {
+  background: var(--surface-subtle, var(--surface));
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.hg-trend-metric-chip strong,
+.hg-trend-metric-inline strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.hg-trend-stage {
+  position: relative;
+  min-width: 0;
+  padding-top: 32px;
+}
+
+.hg-trend-tooltip {
+  position: absolute;
+  top: 0;
+  z-index: 4;
+  pointer-events: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--glass-bg, var(--surface-elevated, var(--surface)));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-accent, var(--border));
+  box-shadow: var(--shadow-md, 0 8px 20px rgba(0, 0, 0, 0.18));
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hg-trend-tooltip.is-align-center {
+  transform: translateX(-50%);
+}
+
+.hg-trend-tooltip.is-align-left {
+  left: 4px;
+  right: auto;
+  align-items: flex-start;
+  transform: none;
+}
+
+.hg-trend-tooltip.is-align-right {
+  left: auto;
+  right: 4px;
+  align-items: flex-end;
+  transform: none;
+}
+
+.hg-trend-tooltip-title {
+  font-size: 0.78125rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hg-trend-tooltip-meta {
+  font-size: 0.6875rem;
+  color: var(--text-secondary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hg-trend-frame {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  min-width: 0;
+}
+
+.hg-trend-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  text-align: right;
+  min-width: 38px;
+}
+
+.hg-trend-svg {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 192px;
+  color: var(--primary);
+  display: block;
+  overflow: hidden;
+}
+
+.hg-trend-grid-line {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.hg-trend-threshold-line {
+  stroke: var(--text-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  opacity: 0.65;
+}
+
+.hg-trend-crosshair {
+  stroke: var(--primary);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.55;
+}
+
+.hg-trend-line-path {
+  stroke: var(--primary);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hg-trend-node-group {
+  cursor: pointer;
+  outline: none;
+}
+
+.hg-trend-node-halo {
+  fill: var(--primary-light, rgba(57, 176, 164, 0.16));
+  stroke: var(--primary);
+  stroke-width: 1;
+  opacity: 0.85;
+}
+
+.hg-trend-node {
+  stroke: var(--surface);
+  stroke-width: 2;
+  transition: r 150ms ease, filter 150ms ease;
+}
+
+.hg-trend-node-group:hover .hg-trend-node,
+.hg-trend-node-group:focus-visible .hg-trend-node,
+.hg-trend-node-group.is-active .hg-trend-node {
+  filter: drop-shadow(0 0 6px rgba(57, 176, 164, 0.5));
+}
+
+.hg-trend-node--elevated {
+  fill: var(--error);
+}
+
+.hg-trend-node--reference {
+  fill: var(--primary);
+}
+
+.hg-trend-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 767px) {
+  .hg-trend-card {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .hg-trend-stage {
+    padding-top: 12px;
+  }
+
+  .hg-trend-frame {
+    gap: 8px;
+  }
+
+  .hg-trend-y-axis {
+    padding: 8px 0;
+    font-size: 0.6875rem;
+    min-width: 32px;
+  }
+
+  .hg-trend-title-group p {
+    display: none;
+  }
+
+  .hg-trend-pill-date {
+    display: none;
+  }
+
+  .hg-trend-svg {
+    height: 92px;
+  }
+
+  .hg-trend-tooltip {
+    top: 0;
+    padding: 5px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hg-trend-node {
+    transition: none;
+  }
+}

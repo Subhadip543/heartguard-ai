@@ -1,12 +1,11 @@
 
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTheme } from "../context/useTheme";
 import DashboardSidebar from "../DashboardSidebar";
 
 import {
   Activity,
-  ArrowLeft,
   HeartPulse,
   Droplets,
   Footprints,
@@ -455,17 +454,12 @@ export default function LiveHealthMonitoring() {
 
       <div className="live-health-page-main">
         {/* TOPBAR */}
-        <div className="live-health-topbar">
-        <Link to="/dashboard" className="live-back-link">
-          <ArrowLeft size={18} />
-          {t.back}
-        </Link>
-
-        <span className="demo-mode-badge">
-          <Info size={14} />
-          {t.demoMode}
-        </span>
-      </div>
+        <div className="live-health-topbar live-health-topbar--end">
+          <span className="demo-mode-badge">
+            <Info size={14} />
+            {t.demoMode}
+          </span>
+        </div>
 
       {/* PAGE HEADING */}
       <section className="live-health-heading">

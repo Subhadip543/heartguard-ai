@@ -13,6 +13,10 @@ import {
   Navigation
 } from "lucide-react";
 import DashboardSidebar from "./DashboardSidebar";
+import { ViewMoreControl } from "./components/ui";
+import { useProgressiveList } from "./utils/useProgressiveList";
+import { getRippleProps } from "./utils/ripple";
+import { getPatientProfile } from "./api/cvdClient";
 
 import {
   MapContainer,
@@ -57,34 +61,129 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
-function MapUpdater({ position }) {
+function formatNominatimLabel(item) {
+  if (!item) return "";
+  const addr = item.address || {};
+  const primary =
+    item.name ||
+    addr.suburb ||
+    addr.neighbourhood ||
+    addr.city ||
+    addr.town ||
+    addr.village ||
+    addr.county;
+  const secondary = [
+    addr.city && addr.city !== primary ? addr.city : addr.town || addr.village || addr.state_district,
+    addr.state,
+    addr.postcode,
+  ]
+    .filter((v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx);
+  if (primary) {
+    return [primary, ...secondary].slice(0, 3).join(", ");
+  }
+  return String(item.display_name || "")
+    .split(",")
+    .slice(0, 3)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
+function parseEmergencyContacts(raw) {
+  if (!raw || typeof raw !== "string") return [];
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+
+  const phoneRegex = /(\+?\d[\d\s\-()]{6,}\d)/;
+  const rawSegments = trimmed.split(/[\n;]+/).flatMap((part) => {
+    const commaParts = part.split(",");
+    if (
+      commaParts.length > 1 &&
+      commaParts.every((cp) => phoneRegex.test(cp))
+    ) {
+      return commaParts;
+    }
+    return [part];
+  });
+
+  const relationPattern =
+    /\b(mother|father|mom|dad|wife|husband|spouse|partner|brother|sister|son|daughter|friend|doctor|dr\.?|caregiver|parent|relative)\b/i;
+
+  return rawSegments
+    .map((segment, index) => {
+      const cleaned = segment.trim();
+      if (!cleaned) return null;
+
+      const phoneMatch = cleaned.match(phoneRegex);
+      if (!phoneMatch) return null;
+
+      const displayPhone = phoneMatch[1].trim();
+      const normalizedTel = displayPhone.replace(/[^\d+]/g, "");
+      if (normalizedTel.replace(/\D/g, "").length < 7) return null;
+
+      let remainder = cleaned
+        .replace(phoneMatch[1], "")
+        .replace(/^[\s\-–:|]+|[\s\-–:|]+$/g, "")
+        .trim();
+
+      let relationship = "";
+      const parenRel = remainder.match(/\(([^)]+)\)/);
+      if (parenRel) {
+        relationship = parenRel[1].trim();
+        remainder = remainder.replace(parenRel[0], "").trim();
+      } else {
+        const relMatch = remainder.match(relationPattern);
+        if (relMatch) {
+          relationship =
+            relMatch[1].charAt(0).toUpperCase() + relMatch[1].slice(1).toLowerCase();
+          if (remainder.toLowerCase() === relMatch[1].toLowerCase()) {
+            remainder = "";
+          }
+        }
+      }
+
+      remainder = remainder.replace(/^[\s\-–:|]+|[\s\-–:|]+$/g, "").trim();
+
+      return {
+        id: `contact-${index}-${normalizedTel}`,
+        name: remainder || "Saved Emergency Contact",
+        relationship: relationship || null,
+        displayPhone,
+        telHref: `tel:${normalizedTel}`,
+      };
+    })
+    .filter(Boolean);
+}
+
+function MapUpdater({ focus }) {
   const map = useMap();
 
   useEffect(() => {
-    if (position) {
-      map.flyTo(position, 13, { duration: 1.4 });
+    if (focus?.pos && Array.isArray(focus.pos) && focus.pos.length === 2) {
+      map.flyTo(focus.pos, focus.zoom || 13, { duration: 0.9 });
     }
-  }, [position, map]);
+  }, [focus, map]);
 
   return null;
 }
 
-function MapResizeHandler({ isFullscreen }) {
+function MapResizeHandler({ isFullscreen, hasSearchedHospitals }) {
   const map = useMap();
 
   useEffect(() => {
-    const t1 = setTimeout(() => {
-      map.invalidateSize();
-    }, 100);
-    const t2 = setTimeout(() => {
-      map.invalidateSize();
-    }, 350);
+    const syncSize = () => map.invalidateSize({ pan: false });
+    const t1 = setTimeout(syncSize, 60);
+    const t2 = setTimeout(syncSize, 240);
+    const t3 = setTimeout(syncSize, 480);
 
+    window.addEventListener("resize", syncSize);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      clearTimeout(t3);
+      window.removeEventListener("resize", syncSize);
     };
-  }, [isFullscreen, map]);
+  }, [isFullscreen, hasSearchedHospitals, map]);
 
   return null;
 }
@@ -94,39 +193,40 @@ const translations = {
     title: "Emergency Assistance",
     subtitle: "Immediate emergency dispatch services and live nearby cardiac hospital locator.",
     back: "← Back to Dashboard",
-    urgentNotice: "Experiencing a Medical Emergency?",
-    urgentDesc: "Do not wait. Dial emergency dispatch immediately for immediate clinical intervention.",
-    call112: "Call 112 (National Emergency)",
-    call102: "Call 102 / 108 (Ambulance Dispatch)",
-    nearby: "Nearby Hospitals & Cardiac Centers",
-    nearbyDescription: "Real-time locator for verified medical centers and hospitals near you.",
-    mapLabel: "OpenStreetMap Live",
-    detect: "Detect My GPS Location",
-    detecting: "Detecting Location...",
-    manualSearchPlaceholder: "Enter city, locality or PIN (e.g. Kolkata, 700091)",
+    urgentNotice: "Facing a Cardiac Emergency?",
+    urgentDesc: "If someone has chest pain, shortness of breath, or fainting, dial emergency services immediately.",
+    call112: "Call 112 (Emergency)",
+    call102: "Call 102 / 108 (Ambulance)",
+    nearby: "Nearby Hospitals",
+    nearbyDescription: "Locate hospitals via OpenStreetMap using GPS or city / PIN search.",
+    mapLabel: "OpenStreetMap",
+    detect: "Use GPS Location",
+    detecting: "Detecting...",
+    manualSearchPlaceholder: "Search city, locality or PIN (e.g. Kolkata, 700091)",
     searchLocation: "Search Area",
-    find: "Find Nearby Hospitals",
+    find: "Refresh Hospitals",
     searching: "Searching Hospitals...",
-    locationInitial: "Allow location access or search your city to locate hospitals.",
-    locationLoading: "Accessing GPS location from your device...",
-    locationDetected: "GPS location detected successfully.",
-    locationErrorPermission: "Location permission denied. Please allow location access in your browser or search your city manually below.",
-    locationErrorUnavailable: "Device location unavailable. Please search your city or PIN code manually below.",
-    locationErrorTimeout: "GPS location request timed out. Please retry or search your city manually below.",
-    browserError: "Your browser does not support geolocation. Please search your city manually below.",
-    noHospitals: "No hospitals found within this immediate radius. Try zooming out or click 'Search on Google Maps'.",
-    currentLocation: "Your Detected Location",
-    directions: "Get Directions",
-    results: "Hospital Locator Results",
-    emptyResults: "Detect your location or enter your city to find nearby hospitals.",
-    searchingHospitals: "Searching verified hospital records...",
-    hospitalUnavailable: "Hospital Name Unavailable",
+    filterPlaceholder: "Filter listed hospitals by name or street...",
+    locationInitial: "Allow location access or search a city/PIN to load nearby hospitals.",
+    locationLoading: "Detecting GPS coordinates...",
+    locationDetected: "Location active.",
+    locationErrorPermission: "Location permission denied. Search your city or PIN code manually.",
+    locationErrorUnavailable: "Device location unavailable. Search your city or PIN code manually.",
+    locationErrorTimeout: "Location request timed out. Retry or search manually.",
+    browserError: "Geolocation is unsupported. Search your city or PIN code manually.",
+    noHospitals: "No hospitals found in this search area. Try another city/PIN or open Google Maps.",
+    currentLocation: "Selected Area",
+    directions: "Directions",
+    results: "Nearby Results",
+    emptyResults: "Use GPS or enter your city / PIN above to view nearby hospitals.",
+    searchingHospitals: "Searching OpenStreetMap hospital listings...",
+    hospitalUnavailable: "Unnamed Medical Center",
     phone: "Phone:",
-    website: "Hospital Website",
-    away: "km away",
-    contacts: "Emergency Contacts & Support",
-    contactsDescription: "Keep emergency contacts accessible at all times during critical episodes.",
-    contactNote: "Direct caregiver emergency contacts and speed-dial numbers can be saved to your profile.",
+    website: "Website",
+    away: "km",
+    contacts: "Personal Emergency Contacts",
+    contactsDescription: "Save a caregiver or primary physician contact inside your Profile for quick reference.",
+    contactNote: "Verify facility hours and ambulance availability directly before travelling.",
     medicalNotice: "Important Medical Notice",
     medicalWarning: "Do not wait for an online assessment if someone has severe chest pain, radiating shoulder pain, sudden shortness of breath, fainting, or acute dizziness. Contact emergency services immediately.",
     callEmergency: "For all emergencies in India, dial 112 immediately.",
@@ -223,10 +323,20 @@ function Emergency() {
   const t = translations[language] || translations.English;
 
   const [userLocation, setUserLocation] = useState(null);
+  const [mapFocus, setMapFocus] = useState({ pos: null, zoom: 13, seq: 0 });
+  const [selectedHospitalId, setSelectedHospitalId] = useState(null);
   const [detectedAreaName, setDetectedAreaName] = useState("");
   const [manualQuery, setManualQuery] = useState("");
+  const [hospitalFilter, setHospitalFilter] = useState("");
   const [isSearchingLocation, setIsSearchingLocation] = useState(false);
 
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
+  const [selectedSuggestion, setSelectedSuggestion] = useState(null);
+
+  const [hasSearchedHospitals, setHasSearchedHospitals] = useState(false);
   const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -234,17 +344,174 @@ function Emergency() {
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const mapContainerRef = useRef(null);
+  const manualSearchRef = useRef(null);
+  const autocompleteSeqRef = useRef(0);
+  const skipAutocompleteQueryRef = useRef("");
+  const locationSearchSeqRef = useRef(0);
+  const hospitalSearchSeqRef = useRef(0);
 
-  // Handle ESC key to exit fullscreen
+  const [savedEmergencyRaw, setSavedEmergencyRaw] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem("heartcarePatient");
+      return cached ? JSON.parse(cached)?.emergency_contact || "" : "";
+    } catch {
+      return "";
+    }
+  });
+
+  // Load saved profile emergency contact cleanly if authenticated
+  useEffect(() => {
+    let cancelled = false;
+    const token = sessionStorage.getItem("heartcareToken");
+    if (!token) return undefined;
+
+    getPatientProfile()
+      .then((data) => {
+        if (cancelled || !data) return;
+        setSavedEmergencyRaw(data.emergency_contact || "");
+        try {
+          sessionStorage.setItem("heartcarePatient", JSON.stringify(data));
+        } catch {
+          // ignore storage write failure
+        }
+      })
+      .catch(() => {
+        // Fallback silently to cached session contact
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const emergencyContacts = parseEmergencyContacts(savedEmergencyRaw);
+
+  // Sync browser native fullscreenexit (e.g. Esc) & lock body scroll in fullscreen overlay
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape" && isFullscreen) {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
         setIsFullscreen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isFullscreen]);
+
+  useEffect(() => {
+    if (isFullscreen) {
+      document.body.classList.add("hg-map-fullscreen-open");
+    } else {
+      document.body.classList.remove("hg-map-fullscreen-open");
+    }
+    return () => {
+      document.body.classList.remove("hg-map-fullscreen-open");
+    };
+  }, [isFullscreen]);
+
+  // Close autocomplete dropdown when clicking/tapping outside
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (manualSearchRef.current && !manualSearchRef.current.contains(e.target)) {
+        setSuggestionsOpen(false);
+        setActiveSuggestionIdx(-1);
+      }
+    };
+    document.addEventListener("pointerdown", handleOutside);
+    return () => document.removeEventListener("pointerdown", handleOutside);
+  }, []);
+
+  // Debounced real location autocomplete via OpenStreetMap Nominatim
+  useEffect(() => {
+    const query = manualQuery.trim();
+    if (query.length < 2) {
+      return undefined;
+    }
+
+    if (skipAutocompleteQueryRef.current === query) {
+      return undefined;
+    }
+
+    const seq = ++autocompleteSeqRef.current;
+    const controller = new AbortController();
+    const debounceId = setTimeout(async () => {
+      setSuggestionsLoading(true);
+      setSuggestionsOpen(true);
+
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
+            query
+          )}&countrycodes=in&addressdetails=1&limit=6`,
+          {
+            signal: controller.signal,
+            headers: { "Accept-Language": "en" },
+          }
+        );
+
+        let data = res.ok ? await res.json() : [];
+        if ((!Array.isArray(data) || data.length === 0) && seq === autocompleteSeqRef.current) {
+          const globalRes = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
+              query
+            )}&addressdetails=1&limit=6`,
+            {
+              signal: controller.signal,
+              headers: { "Accept-Language": "en" },
+            }
+          );
+          data = globalRes.ok ? await globalRes.json() : [];
+        }
+
+        if (seq !== autocompleteSeqRef.current) return;
+
+        const mapped = (Array.isArray(data) ? data : [])
+          .map((item) => {
+            const lat = Number.parseFloat(item.lat);
+            const lon = Number.parseFloat(item.lon);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+            return {
+              id: `loc-${item.place_id || item.osm_id || `${lat}-${lon}`}`,
+              label: formatNominatimLabel(item),
+              sublabel: String(item.display_name || ""),
+              lat,
+              lon,
+            };
+          })
+          .filter(Boolean);
+
+        setSuggestions(mapped);
+        setActiveSuggestionIdx(-1);
+        setSuggestionsOpen(true);
+      } catch (err) {
+        if (err?.name !== "AbortError" && seq === autocompleteSeqRef.current) {
+          setSuggestions([]);
+          setSuggestionsOpen(false);
+        }
+      } finally {
+        if (seq === autocompleteSeqRef.current) {
+          setSuggestionsLoading(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(debounceId);
+      controller.abort();
+    };
+  }, [manualQuery]);
 
   // Reverse geocode lat, lon to human readable place name
   const reverseGeocode = async (lat, lon) => {
@@ -283,9 +550,12 @@ function Emergency() {
     }
   };
 
-  // Hospital search logic with Nominatim bounding box + Overpass fallback
+  // Hospital search logic with sequence guard + Nominatim bounding box + Overpass fallback
   const fetchNearbyHospitals = useCallback(async (latitude, longitude) => {
+    const requestSeq = ++hospitalSearchSeqRef.current;
     const cacheKey = `heartcare_hospitals_${latitude.toFixed(3)}_${longitude.toFixed(3)}`;
+
+    setHasSearchedHospitals(true);
 
     // 1. Instant Cache Check (<1ms)
     try {
@@ -293,6 +563,7 @@ function Emergency() {
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          if (requestSeq !== hospitalSearchSeqRef.current) return;
           setHospitals(parsed);
           setLoading(false);
           setError("");
@@ -303,6 +574,7 @@ function Emergency() {
       // ignore cache read error
     }
 
+    setHospitals([]);
     setLoading(true);
     setError("");
 
@@ -327,8 +599,12 @@ function Emergency() {
       });
       clearTimeout(timeoutId);
 
+      if (requestSeq !== hospitalSearchSeqRef.current) return;
+
       if (response.ok) {
         const rawList = await response.json();
+        if (requestSeq !== hospitalSearchSeqRef.current) return;
+
         if (Array.isArray(rawList) && rawList.length > 0) {
           const parsedList = rawList
             .map((item) => {
@@ -354,6 +630,7 @@ function Emergency() {
             .sort((a, b) => a.distance - b.distance);
 
           if (parsedList.length > 0) {
+            if (requestSeq !== hospitalSearchSeqRef.current) return;
             setHospitals(parsedList);
             try {
               sessionStorage.setItem(cacheKey, JSON.stringify(parsedList));
@@ -368,6 +645,8 @@ function Emergency() {
     } catch {
       // Primary Nominatim search timed out or failed, fall through to Overpass fallback
     }
+
+    if (requestSeq !== hospitalSearchSeqRef.current) return;
 
     // 3. Fallback: Overpass API with node, way, relation
     try {
@@ -388,12 +667,17 @@ function Emergency() {
 
       let overpassData = null;
       for (const endpoint of fallbackEndpoints) {
+        if (requestSeq !== hospitalSearchSeqRef.current) return;
         try {
+          const ovController = new AbortController();
+          const ovTimeout = setTimeout(() => ovController.abort(), 11000);
           const res = await fetch(endpoint, {
             method: "POST",
+            signal: ovController.signal,
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: `data=${encodeURIComponent(overpassQuery)}`
           });
+          clearTimeout(ovTimeout);
           if (res.ok) {
             overpassData = await res.json();
             break;
@@ -402,6 +686,8 @@ function Emergency() {
           // try next endpoint
         }
       }
+
+      if (requestSeq !== hospitalSearchSeqRef.current) return;
 
       if (overpassData && overpassData.elements) {
         const overpassResults = overpassData.elements
@@ -443,17 +729,24 @@ function Emergency() {
         }
       }
 
+      setHospitals([]);
       setError(t.noHospitals);
     } catch {
-      setError(t.noHospitals);
+      if (requestSeq === hospitalSearchSeqRef.current) {
+        setHospitals([]);
+        setError(t.noHospitals);
+      }
     } finally {
-      setLoading(false);
+      if (requestSeq === hospitalSearchSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [t.hospitalUnavailable, t.noHospitals]);
 
   // GPS Location Detection with comprehensive error handling
   const getCurrentLocation = () => {
     setError("");
+    setSuggestionsOpen(false);
 
     if (!navigator.geolocation) {
       setError(t.browserError);
@@ -470,6 +763,10 @@ function Emergency() {
         ];
 
         setUserLocation(location);
+        setMapFocus((prev) => ({ pos: location, zoom: 13, seq: (prev?.seq || 0) + 1 }));
+        setSelectedHospitalId(null);
+        setHospitalFilter("");
+        setSelectedSuggestion(null);
         setLocationStatus("locationDetected");
         reverseGeocode(location[0], location[1]);
         fetchNearbyHospitals(location[0], location[1]);
@@ -494,66 +791,154 @@ function Emergency() {
     );
   };
 
+  const applyResolvedLocation = useCallback(
+    (lat, lon, displayLabel) => {
+      const newCoords = [lat, lon];
+      skipAutocompleteQueryRef.current = displayLabel;
+      setManualQuery(displayLabel);
+      setDetectedAreaName(displayLabel);
+      setUserLocation(newCoords);
+      setMapFocus((prev) => ({ pos: newCoords, zoom: 13, seq: (prev?.seq || 0) + 1 }));
+      setSelectedHospitalId(null);
+      setHospitalFilter("");
+      setLocationStatus("locationDetected");
+      setSuggestionsOpen(false);
+      setActiveSuggestionIdx(-1);
+      setError("");
+      fetchNearbyHospitals(lat, lon);
+    },
+    [fetchNearbyHospitals]
+  );
+
+  const selectSuggestion = (item) => {
+    setSelectedSuggestion(item);
+    applyResolvedLocation(item.lat, item.lon, item.label);
+  };
+
   // Manual Location Search (City, PIN, locality)
   const handleManualSearch = async (e) => {
     e?.preventDefault();
+
+    if (activeSuggestionIdx >= 0 && suggestions[activeSuggestionIdx]) {
+      selectSuggestion(suggestions[activeSuggestionIdx]);
+      return;
+    }
+
     const query = manualQuery.trim();
     if (!query) return;
 
+    if (
+      selectedSuggestion &&
+      selectedSuggestion.label.toLowerCase() === query.toLowerCase()
+    ) {
+      applyResolvedLocation(
+        selectedSuggestion.lat,
+        selectedSuggestion.lon,
+        selectedSuggestion.label
+      );
+      return;
+    }
+
+    const searchSeq = ++locationSearchSeqRef.current;
     setIsSearchingLocation(true);
+    setSuggestionsOpen(false);
     setError("");
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
 
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=in&limit=1`,
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
+          query
+        )}&countrycodes=in&addressdetails=1&limit=3`,
         {
           signal: controller.signal,
-          headers: {
-            "Accept-Language": "en"
-          }
+          headers: { "Accept-Language": "en" },
         }
       );
       clearTimeout(timeoutId);
 
+      if (searchSeq !== locationSearchSeqRef.current) return;
       if (!res.ok) {
         throw new Error("Location search failed");
       }
 
-      const list = await res.json();
-      if (!list || list.length === 0) {
-        // Retry without country code restriction in case query was specific
+      let list = await res.json();
+      if ((!Array.isArray(list) || list.length === 0) && searchSeq === locationSearchSeqRef.current) {
+        const retryController = new AbortController();
+        const retryTimeout = setTimeout(() => retryController.abort(), 7000);
         const retryRes = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
+            query
+          )}&addressdetails=1&limit=3`,
+          {
+            signal: retryController.signal,
+            headers: { "Accept-Language": "en" },
+          }
         );
-        const retryList = await retryRes.json();
-        if (!retryList || retryList.length === 0) {
-          setError(`No location found for "${query}". Please check the spelling or try a nearby city or PIN code.`);
-          setIsSearchingLocation(false);
-          return;
-        }
-        const found = retryList[0];
-        const newCoords = [parseFloat(found.lat), parseFloat(found.lon)];
-        setUserLocation(newCoords);
-        setDetectedAreaName(found.display_name.split(",").slice(0, 3).join(","));
-        setLocationStatus("locationDetected");
-        fetchNearbyHospitals(newCoords[0], newCoords[1]);
-        setIsSearchingLocation(false);
+        clearTimeout(retryTimeout);
+        if (searchSeq !== locationSearchSeqRef.current) return;
+        list = retryRes.ok ? await retryRes.json() : [];
+      }
+
+      const validItem = (Array.isArray(list) ? list : []).find((candidate) => {
+        const lat = Number.parseFloat(candidate?.lat);
+        const lon = Number.parseFloat(candidate?.lon);
+        return Number.isFinite(lat) && Number.isFinite(lon);
+      });
+
+      if (!validItem) {
+        setError(
+          `Could not reliably find "${query}". Select a suggested location or enter a valid city/PIN code.`
+        );
         return;
       }
 
-      const found = list[0];
-      const newCoords = [parseFloat(found.lat), parseFloat(found.lon)];
-      setUserLocation(newCoords);
-      setDetectedAreaName(found.display_name.split(",").slice(0, 3).join(","));
-      setLocationStatus("locationDetected");
-      fetchNearbyHospitals(newCoords[0], newCoords[1]);
+      const lat = Number.parseFloat(validItem.lat);
+      const lon = Number.parseFloat(validItem.lon);
+      const label = formatNominatimLabel(validItem) || query;
+      setSelectedSuggestion({
+        id: `manual-${validItem.place_id || validItem.osm_id || label}`,
+        label,
+        lat,
+        lon,
+      });
+      applyResolvedLocation(lat, lon, label);
     } catch {
-      setError(`Unable to search location right now. Please check your network connection and try again.`);
+      if (searchSeq === locationSearchSeqRef.current) {
+        setError("Unable to resolve that location right now. Check your network connection and try again.");
+      }
     } finally {
-      setIsSearchingLocation(false);
+      if (searchSeq === locationSearchSeqRef.current) {
+        setIsSearchingLocation(false);
+      }
+    }
+  };
+
+  const handleManualInputKeyDown = (e) => {
+    if (!suggestionsOpen || suggestions.length === 0) {
+      if (e.key === "Escape") {
+        setSuggestionsOpen(false);
+      }
+      return;
+    }
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveSuggestionIdx((prev) => (prev + 1) % suggestions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveSuggestionIdx((prev) =>
+        prev <= 0 ? suggestions.length - 1 : prev - 1
+      );
+    } else if (e.key === "Enter" && activeSuggestionIdx >= 0) {
+      e.preventDefault();
+      selectSuggestion(suggestions[activeSuggestionIdx]);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setSuggestionsOpen(false);
+      setActiveSuggestionIdx(-1);
     }
   };
 
@@ -587,9 +972,59 @@ function Emergency() {
     window.open(url.toString(), "_blank", "noopener,noreferrer");
   };
 
-  const toggleFullscreen = () => {
-    setIsFullscreen((prev) => !prev);
+  const toggleFullscreen = async () => {
+    const next = !isFullscreen;
+    setIsFullscreen(next);
+
+    const isDesktop = typeof window !== "undefined" && window.innerWidth >= 768;
+    const container = mapContainerRef.current;
+
+    if (next) {
+      if (isDesktop && container?.requestFullscreen && document.fullscreenEnabled) {
+        try {
+          await container.requestFullscreen();
+        } catch {
+          // Gracefully use fixed-viewport overlay fallback
+        }
+      }
+    } else if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // Ignore if native fullscreen already closed
+      }
+    }
   };
+
+  const handleSelectHospital = (hospital) => {
+    setSelectedHospitalId(hospital.id);
+    setMapFocus((prev) => ({
+      pos: [hospital.latitude, hospital.longitude],
+      zoom: 15,
+      seq: (prev?.seq || 0) + 1,
+    }));
+  };
+
+  const visibleHospitals = hospitals.filter((h) => {
+    const q = hospitalFilter.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(h.name || "").toLowerCase().includes(q) ||
+      String(h.address || "").toLowerCase().includes(q)
+    );
+  });
+
+  const {
+    visibleItems: displayedHospitals,
+    isExpanded: hospitalsExpanded,
+    canToggle: canToggleHospitals,
+    remainingCount: remainingHospitals,
+    toggleExpanded: toggleHospitalsExpanded,
+  } = useProgressiveList(visibleHospitals, {
+    mobileInitial: 3,
+    desktopInitial: 4,
+    resetKey: `${detectedAreaName}|${hospitalFilter}|${hospitals.length}`,
+  });
 
   return (
     <div className="emergency-page">
@@ -600,12 +1035,6 @@ function Emergency() {
           <div>
             <h1>{t.title}</h1>
             <p>{t.subtitle}</p>
-          </div>
-
-          <div className="emergency-header-actions">
-            <Link to="/dashboard" className="back-dashboard">
-              {t.back}
-            </Link>
           </div>
         </header>
 
@@ -647,8 +1076,6 @@ function Emergency() {
                 <h2>{t.nearby}</h2>
                 <p>{t.nearbyDescription}</p>
               </div>
-
-              <span className="map-label">{t.mapLabel}</span>
             </div>
 
             {/* Location & Search Controls Bar */}
@@ -705,18 +1132,87 @@ function Emergency() {
                 </button>
               </div>
 
-              {/* Manual Location Search Fallback */}
-              <form className="manual-location-form" onSubmit={handleManualSearch}>
+              {/* Manual Location Search with Live Autocomplete */}
+              <form
+                ref={manualSearchRef}
+                className="manual-location-form"
+                onSubmit={handleManualSearch}
+                role="search"
+              >
                 <div className="manual-input-wrapper">
                   <MapPin size={16} className="input-pin-icon" aria-hidden="true" />
                   <input
                     type="text"
                     value={manualQuery}
-                    onChange={(e) => setManualQuery(e.target.value)}
+                    onChange={(e) => {
+                      const nextVal = e.target.value;
+                      skipAutocompleteQueryRef.current = "";
+                      setSelectedSuggestion(null);
+                      setManualQuery(nextVal);
+                      if (nextVal.trim().length < 2) {
+                        autocompleteSeqRef.current += 1;
+                        setSuggestions([]);
+                        setSuggestionsLoading(false);
+                        setSuggestionsOpen(false);
+                        setActiveSuggestionIdx(-1);
+                      }
+                    }}
+                    onFocus={() => {
+                      if (suggestions.length > 0 && manualQuery.trim().length >= 2) {
+                        setSuggestionsOpen(true);
+                      }
+                    }}
+                    onKeyDown={handleManualInputKeyDown}
                     placeholder={t.manualSearchPlaceholder}
                     aria-label="Enter city, locality or PIN code"
+                    aria-autocomplete="list"
+                    aria-expanded={suggestionsOpen}
+                    aria-controls="emergency-location-suggestions"
+                    autoComplete="off"
                     className="manual-location-input"
                   />
+
+                  {suggestionsOpen && (
+                    <div
+                      id="emergency-location-suggestions"
+                      className="location-suggestions-dropdown"
+                      role="listbox"
+                      aria-label="Location suggestions"
+                    >
+                      {suggestionsLoading && (
+                        <div className="location-suggestion-status">
+                          <RefreshCw size={14} className="spin-icon" aria-hidden="true" />
+                          <span>Searching locations...</span>
+                        </div>
+                      )}
+
+                      {!suggestionsLoading && suggestions.length === 0 && (
+                        <div className="location-suggestion-status">
+                          No matching places found. Try a city or 6-digit PIN.
+                        </div>
+                      )}
+
+                      {!suggestionsLoading &&
+                        suggestions.map((item, idx) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="option"
+                            aria-selected={activeSuggestionIdx === idx}
+                            className={`location-suggestion-item ${
+                              activeSuggestionIdx === idx ? "is-active" : ""
+                            }`}
+                            onClick={() => selectSuggestion(item)}
+                          >
+                            <MapPin size={14} aria-hidden="true" />
+                            <div className="location-suggestion-text">
+                              <strong>{item.label}</strong>
+                              {item.sublabel && <span>{item.sublabel}</span>}
+                            </div>
+                          </button>
+                        ))}
+                    </div>
+                  )}
                 </div>
                 <button
                   type="submit"
@@ -752,180 +1248,260 @@ function Emergency() {
               </div>
             )}
 
-            {/* Interactive Leaflet Map with Fullscreen Support */}
+            {/* Interactive Map + Conditional Results Grid */}
             <div
-              ref={mapContainerRef}
-              className={`emergency-map ${isFullscreen ? "map-fullscreen" : ""}`}
+              className={`emergency-locator-grid ${
+                hasSearchedHospitals
+                  ? "emergency-locator-grid--split"
+                  : "emergency-locator-grid--map-only"
+              }`}
             >
-              {/* Fullscreen Toggle Header Bar */}
-              <div className="map-action-overlay">
-                <button
-                  type="button"
-                  className="map-fullscreen-btn"
-                  onClick={toggleFullscreen}
-                  title={isFullscreen ? "Exit Fullscreen (Esc)" : "Expand Map Fullscreen"}
-                  aria-label={isFullscreen ? "Exit Fullscreen" : "Expand Map Fullscreen"}
-                >
-                  {isFullscreen ? (
-                    <>
-                      <Minimize2 size={16} aria-hidden="true" />
-                      <span>Exit Fullscreen</span>
-                    </>
-                  ) : (
-                    <>
-                      <Maximize2 size={16} aria-hidden="true" />
-                      <span>Fullscreen Map</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <MapContainer
-                center={DEFAULT_CENTER}
-                zoom={5}
-                scrollWheelZoom={true}
-                className="leaflet-map"
+              <div
+                ref={mapContainerRef}
+                className={`emergency-map ${isFullscreen ? "map-fullscreen" : ""}`}
               >
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-
-                <MapUpdater position={userLocation} />
-                <MapResizeHandler isFullscreen={isFullscreen} />
-
-                {userLocation && (
-                  <Marker position={userLocation} icon={userLocationIcon}>
-                    <Popup>
-                      <strong>{t.currentLocation}</strong>
-                      {detectedAreaName && <div>{detectedAreaName}</div>}
-                    </Popup>
-                  </Marker>
-                )}
-
-                {hospitals.map((hospital) => (
-                  <Marker
-                    key={hospital.id}
-                    position={[hospital.latitude, hospital.longitude]}
-                    icon={hospitalIcon}
-                  >
-                    <Popup>
-                      <div className="popup-hospital-card">
-                        <strong>{hospital.name}</strong>
-                        <div className="popup-dist">📍 {hospital.distance.toFixed(2)} {t.away}</div>
-                        {hospital.address && <div className="popup-addr">{hospital.address}</div>}
-                        <button
-                          type="button"
-                          className="popup-dir-btn"
-                          onClick={() => getDirections(hospital)}
-                        >
-                          {t.directions}
-                        </button>
-                      </div>
-                    </Popup>
-                  </Marker>
-                ))}
-              </MapContainer>
-            </div>
-
-            {/* Hospital Search Results List */}
-            <div className="hospital-results">
-              <div className="results-header">
-                <h3>{t.results}</h3>
-                {hospitals.length > 0 && (
-                  <span className="results-count-badge">
-                    {hospitals.length} centers found
-                  </span>
-                )}
-              </div>
-
-              {!loading && hospitals.length === 0 && (
-                <div className="empty-hospitals">
-                  <p>{t.emptyResults}</p>
+                <div className="map-action-overlay">
                   <button
                     type="button"
-                    className="gmaps-search-button empty-gmaps-btn"
-                    onClick={openGoogleMapsSearch}
+                    className="map-fullscreen-btn"
+                    onClick={toggleFullscreen}
+                    title={isFullscreen ? "Exit Fullscreen (Esc)" : "Expand Map Fullscreen"}
+                    aria-label={isFullscreen ? "Exit Fullscreen" : "Expand Map Fullscreen"}
                   >
-                    <ExternalLink size={16} aria-hidden="true" />
-                    <span>Search on Google Maps</span>
+                    {isFullscreen ? (
+                      <>
+                        <Minimize2 size={16} aria-hidden="true" />
+                        <span>Exit Fullscreen</span>
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 size={16} aria-hidden="true" />
+                        <span>Fullscreen Map</span>
+                      </>
+                    )}
                   </button>
                 </div>
-              )}
 
-              {loading && (
-                <div className="loading-hospitals-state">
-                  <RefreshCw size={24} className="spin-icon" aria-hidden="true" />
-                  <p>{t.searchingHospitals}</p>
+                <MapContainer
+                  center={DEFAULT_CENTER}
+                  zoom={5}
+                  scrollWheelZoom={true}
+                  className="leaflet-map"
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+
+                  <MapUpdater focus={mapFocus} />
+                  <MapResizeHandler
+                    isFullscreen={isFullscreen}
+                    hasSearchedHospitals={hasSearchedHospitals}
+                  />
+
+                  {userLocation && (
+                    <Marker position={userLocation} icon={userLocationIcon}>
+                      <Popup>
+                        <strong>{t.currentLocation}</strong>
+                        {detectedAreaName && <div>{detectedAreaName}</div>}
+                      </Popup>
+                    </Marker>
+                  )}
+
+                  {visibleHospitals.map((hospital) => (
+                    <Marker
+                      key={hospital.id}
+                      position={[hospital.latitude, hospital.longitude]}
+                      icon={hospitalIcon}
+                    >
+                      <Popup>
+                        <div className="popup-hospital-card">
+                          <strong>{hospital.name}</strong>
+                          <div className="popup-dist">{hospital.distance.toFixed(2)} {t.away}</div>
+                          {hospital.address && <div className="popup-addr">{hospital.address}</div>}
+                          <button
+                            type="button"
+                            className="popup-dir-btn"
+                            onClick={() => getDirections(hospital)}
+                          >
+                            {t.directions}
+                          </button>
+                        </div>
+                      </Popup>
+                    </Marker>
+                  ))}
+                </MapContainer>
+              </div>
+
+              {/* Hospital Search Results List — shown only after GPS or manual search */}
+              {hasSearchedHospitals && (
+                <div className="hospital-results">
+                  <div className="results-header">
+                    <h3>{t.results || "Nearby Results"}</h3>
+                    {hospitals.length > 0 && (
+                      <span className="results-count-badge">
+                        {visibleHospitals.length} listed
+                      </span>
+                    )}
+                  </div>
+
+                  {hospitals.length > 0 && (
+                    <div className="hospital-filter-row">
+                      <Search size={14} aria-hidden="true" />
+                      <input
+                        type="text"
+                        value={hospitalFilter}
+                        onChange={(e) => setHospitalFilter(e.target.value)}
+                        placeholder={t.filterPlaceholder || "Filter listed hospitals..."}
+                        aria-label="Filter listed hospitals"
+                      />
+                    </div>
+                  )}
+
+                  {!loading && hospitals.length === 0 && (
+                    <div className="empty-hospitals">
+                      <p>{error || t.noHospitals}</p>
+                      <button
+                        type="button"
+                        className="gmaps-search-button empty-gmaps-btn"
+                        onClick={openGoogleMapsSearch}
+                      >
+                        <ExternalLink size={16} aria-hidden="true" />
+                        <span>Search on Google Maps</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {!loading && hospitals.length > 0 && visibleHospitals.length === 0 && (
+                    <div className="empty-hospitals">
+                      <p>No hospitals match &ldquo;{hospitalFilter}&rdquo;.</p>
+                      <button
+                        type="button"
+                        className="gmaps-search-button empty-gmaps-btn"
+                        onClick={() => setHospitalFilter("")}
+                      >
+                        Reset Filter
+                      </button>
+                    </div>
+                  )}
+
+                  {loading && (
+                    <div className="loading-hospitals-state">
+                      <RefreshCw size={22} className="spin-icon" aria-hidden="true" />
+                      <p>{t.searchingHospitals}</p>
+                    </div>
+                  )}
+
+                  <div className="hospital-cards-grid">
+                    {displayedHospitals.map((hospital) => (
+                      <div
+                        className={`hospital-result-card ${
+                          selectedHospitalId === hospital.id ? "is-selected" : ""
+                        }`}
+                        key={hospital.id}
+                        onClick={() => handleSelectHospital(hospital)}
+                        {...getRippleProps()}
+                      >
+                        <div className="hospital-card-content">
+                          <div className="hospital-card-header">
+                            <h4>{hospital.name}</h4>
+                            <span className="distance-badge">
+                              <MapPin size={12} aria-hidden="true" />
+                              <span>{hospital.distance.toFixed(2)} {t.away}</span>
+                            </span>
+                          </div>
+
+                          {hospital.address && (
+                            <p className="hospital-card-addr">{hospital.address}</p>
+                          )}
+
+                          {hospital.phone && (
+                            <p className="hospital-card-phone">
+                              {t.phone}{" "}
+                              <a href={`tel:${hospital.phone}`} onClick={(e) => e.stopPropagation()}>
+                                {hospital.phone}
+                              </a>
+                            </p>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          className="directions-button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            getDirections(hospital);
+                          }}
+                          aria-label={`Get directions to ${hospital.name}`}
+                        >
+                          <Navigation size={14} aria-hidden="true" />
+                          <span>{t.directions}</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <ViewMoreControl
+                    canToggle={canToggleHospitals}
+                    isExpanded={hospitalsExpanded}
+                    remainingCount={remainingHospitals}
+                    onToggle={toggleHospitalsExpanded}
+                    itemLabel="hospitals"
+                  />
                 </div>
               )}
+            </div>
+          </section>
 
-              <div className="hospital-cards-grid">
-                {hospitals.map((hospital) => (
-                  <div className="hospital-result-card" key={hospital.id}>
-                    <div className="hospital-card-content">
-                      <div className="hospital-card-header">
-                        <h4>{hospital.name}</h4>
-                        <span className="distance-badge">
-                          📍 {hospital.distance.toFixed(2)} {t.away}
-                        </span>
+          {/* Personal Emergency Contacts with Direct Tel Calling */}
+          <section className="contacts-section" aria-label="Personal Emergency Contacts">
+            <div className="contacts-section-inner">
+              <div className="contacts-section-copy">
+                <h2>{t.contacts}</h2>
+                <p>{t.contactsDescription}</p>
+              </div>
+              <Link to="/profile#emergency-contact" className="contacts-profile-btn">
+                {emergencyContacts.length > 0 ? "Edit Contacts" : "Add Emergency Contact"}
+              </Link>
+            </div>
+
+            {emergencyContacts.length > 0 ? (
+              <div className="emergency-contacts-list">
+                {emergencyContacts.map((contact) => (
+                  <div key={contact.id} className="emergency-contact-card">
+                    <div className="emergency-contact-meta">
+                      <div className="emergency-contact-title-row">
+                        <strong>{contact.name}</strong>
+                        {contact.relationship && (
+                          <span className="emergency-contact-rel">{contact.relationship}</span>
+                        )}
                       </div>
-
-                      {hospital.address && (
-                        <p className="hospital-card-addr">{hospital.address}</p>
-                      )}
-
-                      {hospital.phone && (
-                        <p className="hospital-card-phone">
-                          {t.phone}{" "}
-                          <a href={`tel:${hospital.phone}`}>{hospital.phone}</a>
-                        </p>
-                      )}
-
-                      {hospital.website && (
-                        <p className="hospital-card-web">
-                          <a
-                            href={
-                              hospital.website.startsWith("http")
-                                ? hospital.website
-                                : `https://${hospital.website}`
-                            }
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {t.website} ↗
-                          </a>
-                        </p>
-                      )}
+                      <span className="emergency-contact-phone hg-tabular">
+                        {contact.displayPhone}
+                      </span>
                     </div>
-
-                    <button
-                      type="button"
-                      className="directions-button"
-                      onClick={() => getDirections(hospital)}
-                      aria-label={`Get directions to ${hospital.name}`}
+                    <a
+                      href={contact.telHref}
+                      className="emergency-contact-call-btn"
+                      aria-label={`Call ${contact.name} at ${contact.displayPhone}`}
                     >
-                      <Navigation size={15} aria-hidden="true" />
-                      <span>{t.directions}</span>
-                    </button>
+                      <PhoneCall size={16} aria-hidden="true" />
+                      <span>Call</span>
+                    </a>
                   </div>
                 ))}
               </div>
-            </div>
-          </section>
-
-          {/* Emergency Support & Contacts Section */}
-          <section className="contacts-section">
-            <h2>{t.contacts}</h2>
-            <p>{t.contactsDescription}</p>
-            <p className="contact-note">{t.contactNote}</p>
-          </section>
-
-          {/* Critical Medical Warning */}
-          <section className="medical-warning">
-            <h3>{t.medicalNotice}</h3>
-            <p>{t.medicalWarning}</p>
-            <strong>{t.callEmergency}</strong>
+            ) : savedEmergencyRaw.trim() ? (
+              <div className="emergency-contacts-empty">
+                <span>
+                  Saved note: <strong>{savedEmergencyRaw}</strong> — add a phone number in Profile to enable direct calling.
+                </span>
+              </div>
+            ) : (
+              <div className="emergency-contacts-empty">
+                <span>No emergency contact saved.</span>
+              </div>
+            )}
           </section>
         </main>
 

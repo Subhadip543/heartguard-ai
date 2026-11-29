@@ -1,10 +1,15 @@
-
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import "./Registration.css";
+import { Eye, EyeOff, User, Mail, Phone, Lock } from "lucide-react";
+import { Alert, Button, Input } from "../components/ui";
+import BackendAuthBanner from "../components/BackendAuthBanner";
+import { CvdApiError, registerPatient } from "../api/cvdClient";
+import { useBackendHealth } from "../context/useBackendHealth";
+import AuthLayout from "./AuthLayout";
 
 function Registration() {
   const navigate = useNavigate();
+  const { isChecking, isConnecting, isUnavailable } = useBackendHealth();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -14,6 +19,7 @@ function Registration() {
     confirmPassword: "",
   });
 
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -27,6 +33,7 @@ function Registration() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
 
     setError("");
     setMessage("");
@@ -63,28 +70,12 @@ function Registration() {
     try {
       setLoading(true);
 
-      const response = await fetch("/api/v1/auth/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          phone,
-          password,
-        }),
+      await registerPatient({
+        name,
+        email,
+        phone,
+        password,
       });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : "Registration failed. Please check your information."
-        );
-      }
 
       setMessage("Registration successful! Redirecting to login...");
 
@@ -92,115 +83,137 @@ function Registration() {
         navigate("/login");
       }, 1500);
     } catch (err) {
-      console.error("Registration Error:", err);
-
-      setError(
-        err instanceof TypeError
-          ? "Cannot connect to the server. Please check whether the backend is running."
-          : err.message || "Something went wrong. Please try again."
-      );
+      if (err instanceof CvdApiError && err.isUnavailable) {
+        setError(err.message);
+      } else {
+        setError(err?.message || "Something went wrong. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="registration-page">
-      <div className="registration-container">
-        <div className="registration-header">
-          <h1>HeartGuard AI</h1>
-          <h2>Create Your Account</h2>
-          <p>Join HeartGuard AI and take a step towards better heart health.</p>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label>Full Name</label>
-            <input
-              type="text"
-              name="name"
-              placeholder="Enter your full name"
-              value={formData.name}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Email Address</label>
-            <input
-              type="email"
-              name="email"
-              placeholder="Enter your email"
-              value={formData.email}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Phone Number</label>
-            <input
-              type="tel"
-              name="phone"
-              placeholder="Enter 10-digit phone number"
-              value={formData.phone}
-              onChange={handleChange}
-              maxLength={10}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Password</label>
-            <input
-              type="password"
-              name="password"
-              placeholder="Create a password"
-              value={formData.password}
-              onChange={handleChange}
-              autoComplete="new-password"
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Confirm Password</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              placeholder="Confirm your password"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              autoComplete="new-password"
-              required
-            />
-          </div>
-
-          {error && (
-            <p className="error-message" role="alert">
-              {error}
-            </p>
-          )}
-
-          {message && (
-            <p className="success-message" role="status">
-              {message}
-            </p>
-          )}
-
-          <button type="submit" disabled={loading}>
-            {loading ? "Registering..." : "Create Account"}
-          </button>
-        </form>
-
-        <div className="registration-footer">
-          <p>
-            Already have an account? <Link to="/login">Login</Link>
-          </p>
-        </div>
+    <AuthLayout
+      panelTitle="Create your"
+      panelAccent="preventive health account."
+      panelDescription="Persist cardiovascular assessments, maintain baseline vitals in your profile, and export verified PDF clinical summaries."
+    >
+      <div className="hg-auth-header">
+        <h2>Create Your Account</h2>
+        <p>Join HeartGuard AI to save and track your heart health assessments.</p>
       </div>
-    </div>
+
+      <form className="hg-auth-form" onSubmit={handleSubmit}>
+        <Input
+          id="reg-name"
+          label="Full Name"
+          type="text"
+          name="name"
+          placeholder="Enter your full name"
+          value={formData.name}
+          onChange={handleChange}
+          prefixIcon={<User size={16} />}
+          autoComplete="name"
+          required
+        />
+
+        <Input
+          id="reg-email"
+          label="Email Address"
+          type="email"
+          name="email"
+          placeholder="Enter your email"
+          value={formData.email}
+          onChange={handleChange}
+          prefixIcon={<Mail size={16} />}
+          autoComplete="email"
+          required
+        />
+
+        <Input
+          id="reg-phone"
+          label="Phone Number"
+          type="tel"
+          name="phone"
+          placeholder="Enter 10-digit phone number"
+          value={formData.phone}
+          onChange={handleChange}
+          prefixIcon={<Phone size={16} />}
+          maxLength={10}
+          tabular
+          required
+        />
+
+        <div className="hg-auth-password-wrap">
+          <Input
+            id="reg-password"
+            label="Password"
+            type={showPassword ? "text" : "password"}
+            name="password"
+            placeholder="8+ chars, upper, lower & special"
+            value={formData.password}
+            onChange={handleChange}
+            prefixIcon={<Lock size={16} />}
+            autoComplete="new-password"
+            required
+          />
+          <button
+            type="button"
+            className="hg-auth-toggle-pw"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+          >
+            {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+          </button>
+        </div>
+
+        <Input
+          id="reg-confirm-password"
+          label="Confirm Password"
+          type={showPassword ? "text" : "password"}
+          name="confirmPassword"
+          placeholder="Confirm your password"
+          value={formData.confirmPassword}
+          onChange={handleChange}
+          prefixIcon={<Lock size={16} />}
+          autoComplete="new-password"
+          required
+        />
+
+        <BackendAuthBanner isSubmitting={loading} onRetry={() => setError("")} />
+
+        {error && !isUnavailable && !(loading && (isChecking || isConnecting)) && (
+          <Alert variant="error" title="Registration error">
+            {error}
+          </Alert>
+        )}
+
+        {message && (
+          <Alert variant="success" title="Account created">
+            {message}
+          </Alert>
+        )}
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          loading={loading}
+        >
+          {loading
+            ? isChecking || isConnecting
+              ? "Connecting to server..."
+              : "Registering..."
+            : "Create Account"}
+        </Button>
+      </form>
+
+      <div className="hg-auth-footer-links">
+        Already have an account? <Link to="/login">Login</Link>
+      </div>
+    </AuthLayout>
   );
 }
 

@@ -20,7 +20,7 @@ html {
 
 body {
   min-height: 100vh;
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-sans, "Inter", -apple-system, sans-serif);
 
   background: var(--bg, #f4f8fb);
   color: var(--text, #1e293b);

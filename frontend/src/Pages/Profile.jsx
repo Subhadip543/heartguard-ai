@@ -1,24 +1,32 @@
 import { useEffect, useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   User,
   HeartPulse,
   Activity,
   ShieldCheck,
   MapPin,
-  CheckCircle2,
-  AlertCircle,
+  PhoneCall,
+  SlidersHorizontal,
+  LogOut,
   Save,
-  ArrowLeft,
   Lock,
 } from "lucide-react";
 import DashboardSidebar from "../DashboardSidebar";
+import { Alert, Button, Skeleton, SkeletonGroup } from "../components/ui";
+import {
+  CvdApiError,
+  clearAuthSession,
+  getPatientProfile,
+  updatePatientProfile,
+} from "../api/cvdClient";
 import "./Profile.css";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 function Profile() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [profile, setProfile] = useState(() => {
     try {
@@ -84,32 +92,19 @@ function Profile() {
       }
 
       try {
-        const response = await fetch("/api/v1/patients/me", {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const data = await response.json();
-
-        if (response.status === 401) {
-          sessionStorage.removeItem("heartcareToken");
-          sessionStorage.removeItem("heartcarePatient");
-          navigate("/login", { replace: true });
-          return;
-        }
-
-        if (!response.ok) {
-          throw new Error(data.detail || "Unable to load your profile.");
-        }
+        const data = await getPatientProfile();
 
         setProfile(data);
         updateStateFromData(data);
 
         sessionStorage.setItem("heartcarePatient", JSON.stringify(data));
       } catch (err) {
-        setError(err.message || "Something went wrong.");
+        if (err instanceof CvdApiError && err.isAuthError) {
+          clearAuthSession();
+          navigate("/login", { replace: true });
+          return;
+        }
+        setError(err?.message || "Something went wrong.");
       } finally {
         setLoading(false);
       }
@@ -117,6 +112,17 @@ function Profile() {
 
     fetchProfile();
   }, [navigate]);
+
+  useEffect(() => {
+    if (!loading && location.hash === "#emergency-contact") {
+      const targetEl = document.getElementById("profile-emergency");
+      const sectionEl = document.getElementById("emergency-contact");
+      (targetEl || sectionEl)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (targetEl) {
+        setTimeout(() => targetEl.focus(), 250);
+      }
+    }
+  }, [loading, location.hash]);
 
   // Live BMI calculation
   const bmiInfo = useMemo(() => {
@@ -192,27 +198,7 @@ function Profile() {
     };
 
     try {
-      const response = await fetch("/api/v1/patients/me", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json();
-
-      if (response.status === 401) {
-        sessionStorage.removeItem("heartcareToken");
-        sessionStorage.removeItem("heartcarePatient");
-        navigate("/login", { replace: true });
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Unable to update your profile.");
-      }
+      const data = await updatePatientProfile(payload);
 
       setProfile(data);
       updateStateFromData(data);
@@ -223,7 +209,12 @@ function Profile() {
       // Scroll to top of form smoothly to show success message
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      if (err instanceof CvdApiError && err.isAuthError) {
+        clearAuthSession();
+        navigate("/login", { replace: true });
+        return;
+      }
+      setError(err?.message || "Something went wrong.");
     } finally {
       setSaving(false);
     }
@@ -243,12 +234,35 @@ function Profile() {
     return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
   };
 
+  const extractEmergencyPhone = (contactText) => {
+    if (!contactText || typeof contactText !== "string") return "";
+    const match = contactText.match(/(\+?\d[\d\s\-().]{6,}\d)/);
+    if (!match) return "";
+    return match[1].replace(/[^\d+]/g, "");
+  };
+
+  const handleOpenSettings = () => {
+    window.dispatchEvent(new CustomEvent("heartguard-open-settings"));
+  };
+
   if (loading) {
     return (
-      <div className="profile-loading-state">
-        <div className="profile-spinner" />
-        <h2>Loading your profile...</h2>
-        <p>Retrieving your secure medical account information.</p>
+      <div className="profile-loading-shell" role="status" aria-live="polite">
+        <span className="sr-only">Loading your profile...</span>
+        <div className="profile-skeleton-card">
+          <SkeletonGroup>
+            <Skeleton variant="heading" width="42%" height="32px" />
+            <Skeleton width="66%" />
+          </SkeletonGroup>
+        </div>
+        <div className="profile-skeleton-card">
+          <SkeletonGroup>
+            <Skeleton variant="circle" width="68px" height="68px" />
+            <Skeleton variant="heading" width="38%" />
+            <Skeleton width="84%" />
+            <Skeleton width="58%" />
+          </SkeletonGroup>
+        </div>
       </div>
     );
   }
@@ -256,16 +270,25 @@ function Profile() {
   if (!profile) {
     return (
       <div className="profile-loading-state">
-        <h2>Unable to Load Profile</h2>
-        <p>{error || "Please try logging in again."}</p>
-        <Link to="/login" className="profile-btn-primary">
-          Go to Login
-        </Link>
+        <div className="profile-error-shell">
+          <Alert
+            variant="error"
+            title="Unable to Load Profile"
+            actions={
+              <Link to="/login" className="hg-btn hg-btn--primary hg-btn--sm">
+                Go to Login
+              </Link>
+            }
+          >
+            {error || "Please try logging in again."}
+          </Alert>
+        </div>
       </div>
     );
   }
 
   const patientInitials = getInitials(profile.name);
+  const emergencyDialPhone = extractEmergencyPhone(emergencyContact);
 
   return (
     <div className="profile-container">
@@ -278,46 +301,52 @@ function Profile() {
 
       {/* Main Content */}
       <main className="profile-main">
-        <header className="profile-header">
-          <div>
-            <h1>My Patient Profile</h1>
-            <p>Manage your account credentials, clinical records, and emergency preferences.</p>
-          </div>
-
-          <Link to="/dashboard" className="profile-back-link">
-            <ArrowLeft size={16} />
-            <span>Dashboard</span>
-          </Link>
-        </header>
+        <div className="profile-inner">
+          <header className="profile-header">
+            <div>
+              <h1>Your Profile</h1>
+              <p className="profile-header-subtitle">
+                Personal details, baseline health metrics, and emergency contact.
+              </p>
+            </div>
+          </header>
 
         {/* Status Alerts */}
         {error && (
-          <div className="profile-alert profile-alert-error" role="alert">
-            <AlertCircle size={18} />
-            <span>{error}</span>
-          </div>
+          <Alert
+            variant="error"
+            className="profile-alert-spacing"
+            onDismiss={() => setError("")}
+          >
+            {error}
+          </Alert>
         )}
 
         {success && (
-          <div className="profile-alert profile-alert-success" role="status">
-            <CheckCircle2 size={18} />
-            <span>{success}</span>
-          </div>
+          <Alert
+            variant="success"
+            className="profile-alert-spacing"
+            onDismiss={() => setSuccess("")}
+          >
+            {success}
+          </Alert>
         )}
 
         {/* Profile Identity Card */}
         <section className="profile-identity-card">
-          <div className="profile-avatar-circle">{patientInitials}</div>
+          <div className="profile-identity-main">
+            <div className="profile-avatar-circle">{patientInitials}</div>
 
-          <div className="profile-identity-info">
-            <h2>{profile.name}</h2>
-            <p className="profile-account-tag">HeartGuard AI Verified Patient</p>
-            <p className="profile-meta-email">{profile.email}</p>
+            <div className="profile-identity-info">
+              <h2>{profile.name}</h2>
+              <p className="profile-account-tag">HeartGuard Member</p>
+              <p className="profile-meta-email">{profile.email}</p>
+            </div>
           </div>
 
-          <div className="profile-meta-chips">
+          <div className="profile-meta-chips hg-tabular">
             <div className="meta-chip">
-              <span className="chip-label">Registered</span>
+              <span className="chip-label">Joined</span>
               <strong className="chip-val">
                 {profile.created_at
                   ? new Date(profile.created_at).toLocaleDateString("en-IN", {
@@ -338,15 +367,14 @@ function Profile() {
 
         {/* Profile Edit Form */}
         <form onSubmit={handleUpdate} className="profile-edit-form">
-          {/* Section 1: Core Credentials */}
-          <section className="profile-section-card">
+          {/* Section 1: Personal Information */}
+          <section className="profile-section-card" aria-labelledby="profile-section-personal">
             <div className="profile-section-header">
               <div className="section-icon-badge">
-                <User size={18} />
+                <User size={18} aria-hidden="true" />
               </div>
               <div>
-                <h3>Core Account Information</h3>
-                <p>Primary identification details associated with your portal.</p>
+                <h3 id="profile-section-personal">Personal Information</h3>
               </div>
             </div>
 
@@ -369,11 +397,12 @@ function Profile() {
 
               <div className="form-group">
                 <label htmlFor="profile-phone">
-                  Phone Number <span className="required-star">*</span>
+                  Phone <span className="required-star">*</span>
                 </label>
                 <input
                   id="profile-phone"
                   type="tel"
+                  className="hg-tabular"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   pattern="[0-9]{10}"
@@ -384,32 +413,39 @@ function Profile() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="profile-email">Email Address</label>
+                <label htmlFor="profile-city">City / Region</label>
                 <input
-                  id="profile-email"
-                  type="email"
-                  value={profile.email}
-                  disabled
-                  title="Email cannot be changed"
-                  className="input-disabled"
+                  id="profile-city"
+                  type="text"
+                  maxLength={100}
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="e.g. Kolkata, West Bengal"
                 />
-                <span className="input-hint">
-                  <Lock size={12} style={{ display: "inline", marginRight: "4px" }} />
-                  Primary login email is locked for account security.
-                </span>
+              </div>
+
+              <div className="form-group full-width">
+                <label htmlFor="profile-address">Address</label>
+                <input
+                  id="profile-address"
+                  type="text"
+                  maxLength={255}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Street address, apartment or landmark"
+                />
               </div>
             </div>
           </section>
 
-          {/* Section 2: Optional Medical Details */}
-          <section className="profile-section-card">
+          {/* Section 2: Health Information */}
+          <section className="profile-section-card" aria-labelledby="profile-section-health">
             <div className="profile-section-header">
               <div className="section-icon-badge icon-medical">
-                <HeartPulse size={18} />
+                <HeartPulse size={18} aria-hidden="true" />
               </div>
               <div>
-                <h3>Medical & Biometric Profile <span className="optional-badge">Optional</span></h3>
-                <p>Helps provide personalized screening insights and baseline comparisons.</p>
+                <h3 id="profile-section-health">Health Information</h3>
               </div>
             </div>
 
@@ -435,6 +471,7 @@ function Profile() {
                 <input
                   id="profile-height"
                   type="number"
+                  className="hg-tabular"
                   min="50"
                   max="280"
                   step="0.5"
@@ -449,6 +486,7 @@ function Profile() {
                 <input
                   id="profile-weight"
                   type="number"
+                  className="hg-tabular"
                   min="15"
                   max="400"
                   step="0.5"
@@ -462,24 +500,24 @@ function Profile() {
               {bmiInfo && (
                 <div className={`bmi-preview-card bmi-tone-${bmiInfo.tone}`}>
                   <div className="bmi-preview-header">
-                    <Activity size={16} />
-                    <span>Live Body Mass Index (BMI) Preview</span>
+                    <Activity size={16} aria-hidden="true" />
+                    <span>Body Mass Index (BMI)</span>
                   </div>
-                  <div className="bmi-preview-metric">
+                  <div className="bmi-preview-metric hg-tabular">
                     <strong className="bmi-number">{bmiInfo.value}</strong>
                     <span className="bmi-unit">kg/m²</span>
                     <span className={`bmi-pill pill-${bmiInfo.tone}`}>
                       {bmiInfo.category}
                     </span>
                   </div>
-                  <p className="bmi-note">
-                    Calculated automatically from your height ({height} cm) and weight ({weight} kg).
+                  <p className="bmi-note hg-tabular">
+                    Based on {height} cm height and {weight} kg weight.
                   </p>
                 </div>
               )}
 
               <div className="form-group full-width">
-                <label htmlFor="profile-conditions">Known Medical Conditions</label>
+                <label htmlFor="profile-conditions">Medical Conditions</label>
                 <input
                   id="profile-conditions"
                   type="text"
@@ -491,118 +529,183 @@ function Profile() {
               </div>
 
               <div className="form-group full-width">
-                <label htmlFor="profile-allergies">Known Allergies</label>
+                <label htmlFor="profile-allergies">Allergies</label>
                 <input
                   id="profile-allergies"
                   type="text"
                   maxLength={500}
                   value={allergies}
                   onChange={(e) => setAllergies(e.target.value)}
-                  placeholder="e.g. Penicillin, Sulfa drugs, Peanuts, Latex"
+                  placeholder="e.g. Penicillin, Peanuts, Latex"
                 />
               </div>
 
               <div className="form-group full-width">
-                <label htmlFor="profile-medications">Current Medications</label>
+                <label htmlFor="profile-medications">Medications</label>
                 <input
                   id="profile-medications"
                   type="text"
                   maxLength={500}
                   value={medications}
                   onChange={(e) => setMedications(e.target.value)}
-                  placeholder="e.g. Amlodipine 5mg daily, Atorvastatin 10mg nightly"
+                  placeholder="e.g. Amlodipine 5mg daily"
                 />
               </div>
             </div>
           </section>
 
-          {/* Section 3: Emergency & Location */}
-          <section className="profile-section-card">
+          {/* Section 3: Emergency Contacts */}
+          <section
+            id="emergency-contact"
+            className="profile-section-card"
+            aria-labelledby="profile-section-emergency"
+          >
             <div className="profile-section-header">
               <div className="section-icon-badge icon-emergency">
-                <MapPin size={18} />
+                <MapPin size={18} aria-hidden="true" />
               </div>
               <div>
-                <h3>Emergency & Location Details <span className="optional-badge">Optional</span></h3>
-                <p>Used for nearby emergency assistance routing and rapid contact.</p>
+                <h3 id="profile-section-emergency">Emergency Contacts</h3>
               </div>
             </div>
 
+            {emergencyContact.trim() ? (
+              <div className="profile-saved-emergency-card">
+                <div className="profile-saved-emergency-meta">
+                  <span className="profile-saved-emergency-label">Saved Emergency Contact</span>
+                  <strong className="profile-saved-emergency-value">{emergencyContact}</strong>
+                </div>
+                <div className="profile-saved-emergency-actions">
+                  {emergencyDialPhone && (
+                    <a
+                      href={`tel:${emergencyDialPhone}`}
+                      className="hg-btn hg-btn--secondary hg-btn--sm"
+                    >
+                      <PhoneCall size={14} aria-hidden="true" />
+                      Call Contact
+                    </a>
+                  )}
+                  <Link to="/emergency" className="hg-btn hg-btn--ghost hg-btn--sm">
+                    Emergency Page
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="profile-saved-emergency-card is-empty">
+                <div className="profile-saved-emergency-meta">
+                  <span className="profile-saved-emergency-label">No Emergency Contact Saved</span>
+                  <p className="profile-saved-emergency-hint">
+                    Add a caregiver or physician contact below for quick dialing here and on the Emergency page.
+                  </p>
+                </div>
+                <div className="profile-saved-emergency-actions">
+                  <Link to="/emergency" className="hg-btn hg-btn--ghost hg-btn--sm">
+                    Open Emergency Locator
+                  </Link>
+                </div>
+              </div>
+            )}
+
             <div className="profile-form-grid">
-              <div className="form-group">
-                <label htmlFor="profile-emergency">Emergency Contact</label>
+              <div className="form-group full-width">
+                <label htmlFor="profile-emergency">Caregiver / Physician Contact</label>
                 <input
                   id="profile-emergency"
                   type="text"
                   maxLength={100}
                   value={emergencyContact}
                   onChange={(e) => setEmergencyContact(e.target.value)}
-                  placeholder="Name and Phone (e.g. Jane Doe - 9876543210)"
+                  placeholder="Name & Phone (e.g. Jane - 9876543210)"
                 />
               </div>
-
-              <div className="form-group">
-                <label htmlFor="profile-city">City / Region</label>
-                <input
-                  id="profile-city"
-                  type="text"
-                  maxLength={100}
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Kolkata, West Bengal"
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label htmlFor="profile-address">Residential Address</label>
-                <input
-                  id="profile-address"
-                  type="text"
-                  maxLength={255}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Street address, apartment or landmark"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Explicit Privacy & Security Notice */}
-          <section className="profile-privacy-notice">
-            <div className="privacy-icon">
-              <ShieldCheck size={22} />
-            </div>
-            <div>
-              <h4>Medical Privacy & Strict Confidentiality Notice</h4>
-              <p>
-                HeartGuard AI treats your health information with utmost confidentiality.
-                All optional medical and demographic details provided here are encrypted and stored
-                securely in compliance with modern medical software guidelines. Your data is never sold,
-                shared with commercial advertisers, or made publicly accessible.
-              </p>
             </div>
           </section>
 
           {/* Form Actions */}
           <div className="profile-form-actions">
-            <button
+            <Button
               type="submit"
-              className="profile-save-btn"
-              disabled={saving}
+              variant="primary"
+              size="lg"
+              loading={saving}
+              leftIcon={<Save size={18} aria-hidden="true" />}
+              className="profile-save-action"
             >
-              <Save size={18} />
-              <span>{saving ? "Saving Changes..." : "Save Profile Details"}</span>
-            </button>
+              {saving ? "Saving..." : "Save Profile"}
+            </Button>
 
-            <Link to="/dashboard" className="profile-cancel-btn">
+            <Link to="/dashboard" className="hg-btn hg-btn--secondary hg-btn--lg profile-cancel-action">
               Cancel
             </Link>
           </div>
         </form>
 
+        {/* Section 4: Account & Privacy Settings */}
+        <section className="profile-section-card profile-account-section" aria-labelledby="profile-section-account">
+          <div className="profile-section-header">
+            <div className="section-icon-badge">
+              <ShieldCheck size={18} aria-hidden="true" />
+            </div>
+            <div>
+              <h3 id="profile-section-account">Account &amp; Privacy Settings</h3>
+            </div>
+          </div>
+
+          <div className="profile-form-grid">
+            <div className="form-group full-width">
+              <label htmlFor="profile-email">Email</label>
+              <input
+                id="profile-email"
+                type="email"
+                value={profile.email}
+                disabled
+                title="Email cannot be changed"
+                className="input-disabled"
+              />
+              <span className="input-hint">
+                <Lock size={12} aria-hidden="true" style={{ display: "inline", marginRight: "4px" }} />
+                Login email stays locked for security.
+              </span>
+            </div>
+          </div>
+
+          <div className="profile-privacy-notice">
+            <div className="privacy-icon">
+              <ShieldCheck size={20} aria-hidden="true" />
+            </div>
+            <div>
+              <h4>Privacy &amp; Data Protection</h4>
+              <p>
+                Your personal health information stays private to your account and is never sold or shared with advertisers.
+              </p>
+            </div>
+          </div>
+
+          <div className="profile-account-actions-row">
+            <button
+              type="button"
+              className="hg-btn hg-btn--secondary hg-btn--md"
+              onClick={handleOpenSettings}
+            >
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              App Preferences
+            </button>
+
+            <button
+              type="button"
+              className="hg-btn hg-btn--ghost hg-btn--md profile-logout-btn"
+              onClick={handleLogout}
+            >
+              <LogOut size={16} aria-hidden="true" />
+              Logout
+            </button>
+          </div>
+        </section>
+
         <footer className="profile-footer">
           © 2026 HeartGuard AI | Your Health, Our Priority
         </footer>
+        </div>
       </main>
     </div>
   );

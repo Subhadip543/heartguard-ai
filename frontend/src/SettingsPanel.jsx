@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
@@ -253,7 +253,11 @@ export default function SettingsPanel() {
   } = useTheme();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [drawerSide, setDrawerSide] = useState("right");
   const [message, setMessage] = useState("");
+  const triggerBtnRef = useRef(null);
+  const closeBtnRef = useRef(null);
+  const wasOpenRef = useRef(false);
 
   // Other preferences remain local to this panel
   const [preferences, setPreferences] = useState(() => ({
@@ -462,7 +466,15 @@ export default function SettingsPanel() {
       }
     };
 
-    const handleCustomOpen = () => {
+    const handleCustomOpen = (event) => {
+      const requestedSide = event?.detail?.side;
+      setDrawerSide(
+        requestedSide === "left" || requestedSide === "right"
+          ? requestedSide
+          : document.body.classList.contains("hg-has-sidebar-shell")
+            ? "left"
+            : "right"
+      );
       setIsOpen(true);
     };
 
@@ -474,6 +486,28 @@ export default function SettingsPanel() {
       window.removeEventListener("heartguard-open-settings", handleCustomOpen);
     };
   }, []);
+
+  // Lock body scroll and manage focus when drawer opens/closes
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+      wasOpenRef.current = true;
+      const timer = setTimeout(() => {
+        closeBtnRef.current?.focus();
+      }, 20);
+      return () => {
+        clearTimeout(timer);
+        document.body.style.overflow = "";
+      };
+    }
+
+    document.body.style.overflow = "";
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      triggerBtnRef.current?.focus();
+    }
+    return undefined;
+  }, [isOpen]);
 
   // Reset all preferences
   const resetSettings = () => {
@@ -505,21 +539,25 @@ export default function SettingsPanel() {
       {/* Settings trigger */}
       {!isOpen && (
         <button
+          ref={triggerBtnRef}
           type="button"
           className="hc-settings-trigger"
-          onClick={() => setIsOpen(true)}
+          onClick={() => {
+            setDrawerSide("right");
+            setIsOpen(true);
+          }}
           aria-label={t.title}
           title={t.title}
+          aria-expanded={false}
         >
-          <Settings size={18} />
-          <span className="hc-settings-label">{t.title}</span>
+          <Settings size={19} aria-hidden="true" />
         </button>
       )}
 
       {isOpen &&
         createPortal(
           <div
-            className="hc-settings-overlay"
+            className={`hc-settings-overlay ${drawerSide === "left" ? "hc-settings-overlay--left" : ""}`}
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 setIsOpen(false);
@@ -527,7 +565,7 @@ export default function SettingsPanel() {
             }}
           >
           <aside
-            className="hc-settings-drawer"
+            className={`hc-settings-drawer ${drawerSide === "left" ? "hc-settings-drawer--left" : ""}`}
             data-font-size={fontSize}
             data-high-contrast={String(preferences.highContrast)}
             data-reduced-motion={String(preferences.reducedMotion)}
@@ -549,12 +587,13 @@ export default function SettingsPanel() {
               </div>
 
               <button
+                ref={closeBtnRef}
                 type="button"
                 className="hc-settings-close"
                 onClick={() => setIsOpen(false)}
                 aria-label={t.close}
               >
-                <X size={21} />
+                <X size={21} aria-hidden="true" />
               </button>
             </div>
 
@@ -574,6 +613,7 @@ export default function SettingsPanel() {
                 <div className="hc-theme-options">
                   <button
                     type="button"
+                    aria-pressed={theme === "light"}
                     className={`hc-theme-option ${
                       theme === "light" ? "active" : ""
                     }`}
@@ -581,12 +621,13 @@ export default function SettingsPanel() {
                       if (theme !== "light") toggleTheme();
                     }}
                   >
-                    <Sun size={19} />
+                    <Sun size={19} aria-hidden="true" />
                     <span>{t.light}</span>
                   </button>
 
                   <button
                     type="button"
+                    aria-pressed={theme === "dark"}
                     className={`hc-theme-option ${
                       theme === "dark" ? "active" : ""
                     }`}
@@ -594,7 +635,7 @@ export default function SettingsPanel() {
                       if (theme !== "dark") toggleTheme();
                     }}
                   >
-                    <Moon size={19} />
+                    <Moon size={19} aria-hidden="true" />
                     <span>{t.dark}</span>
                   </button>
                 </div>
@@ -670,6 +711,7 @@ export default function SettingsPanel() {
                 >
                   <select
                     className="hc-settings-select"
+                    aria-label={t.fontSize}
                     value={fontSize}
                     onChange={(event) =>
                       setFontSize(event.target.value)
@@ -754,6 +796,7 @@ export default function SettingsPanel() {
                 >
                   <select
                     className="hc-settings-select"
+                    aria-label={t.language}
                     value={language}
                     onChange={(event) =>
                       setLanguage(event.target.value)

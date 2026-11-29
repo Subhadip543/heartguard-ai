@@ -1,25 +1,40 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   HeartPulse,
   Stethoscope,
   LifeBuoy,
   ClipboardCheck,
-  Calendar,
-  ArrowRight,
-  Mail,
-  ShieldCheck,
   Apple,
   Footprints,
   Droplets,
+  RotateCcw,
+  User,
+  Clock,
   Activity,
-  AlertCircle
 } from "lucide-react";
 import DashboardSidebar from "../DashboardSidebar";
+import ProbabilityTrendChart from "../components/ProbabilityTrendChart";
+import { getRippleProps } from "../utils/ripple";
+import { animateStaggeredEntrance } from "../utils/gsapAnimations";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Skeleton,
+  SkeletonGroup,
+} from "../components/ui";
+import {
+  CvdApiError,
+  clearAuthSession,
+  getCurrentAuthPatient,
+  getCvdHistory,
+} from "../api/cvdClient";
 import "./PDashboard.css";
 
 function PDashboard() {
   const navigate = useNavigate();
+  const mainRef = useRef(null);
 
   const [patient, setPatient] = useState(() => {
     try {
@@ -32,10 +47,15 @@ function PDashboard() {
   const [assessments, setAssessments] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(!patient);
+  const [assessmentsLoading, setAssessmentsLoading] = useState(() =>
+    Boolean(sessionStorage.getItem("heartcareToken"))
+  );
   const [error, setError] = useState("");
   const [assessmentError, setAssessmentError] = useState("");
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchDashboard = async () => {
       const token = sessionStorage.getItem("heartcareToken");
 
@@ -44,29 +64,20 @@ function PDashboard() {
         return;
       }
 
-      const headers = {
-        Authorization: `Bearer ${token}`,
-      };
-
       try {
-        // Fetch authenticated patient information.
-        const patientResponse = await fetch("/api/v1/auth/me", {
-          method: "GET",
-          headers,
-        });
-
-        if (patientResponse.status === 401) {
-          sessionStorage.removeItem("heartcareToken");
-          sessionStorage.removeItem("heartcarePatient");
-          navigate("/login", { replace: true });
-          return;
+        let patientData;
+        try {
+          patientData = await getCurrentAuthPatient();
+        } catch (err) {
+          if (err instanceof CvdApiError && err.isAuthError) {
+            clearAuthSession();
+            navigate("/login", { replace: true });
+            return;
+          }
+          throw err;
         }
 
-        if (!patientResponse.ok) {
-          throw new Error("Unable to load your patient profile.");
-        }
-
-        const patientData = await patientResponse.json();
+        if (cancelled) return;
 
         setPatient(patientData);
         sessionStorage.setItem(
@@ -74,42 +85,49 @@ function PDashboard() {
           JSON.stringify(patientData)
         );
 
-        // Fetch saved assessments for this patient.
+        // Fetch recent saved 70K CVD assessments for this patient.
         try {
-          const historyResponse = await fetch(
-            "/api/v1/assessments?limit=5&offset=0",
-            {
-              method: "GET",
-              headers,
-            }
-          );
-
-          if (historyResponse.status === 401) {
-            sessionStorage.removeItem("heartcareToken");
-            sessionStorage.removeItem("heartcarePatient");
+          const historyData = await getCvdHistory({ limit: 5, offset: 0 });
+          if (!cancelled) {
+            setAssessments(historyData.assessments || []);
+            setTotal(historyData.total || 0);
+          }
+        } catch (err) {
+          if (err instanceof CvdApiError && err.isAuthError) {
+            clearAuthSession();
             navigate("/login", { replace: true });
             return;
           }
-
-          if (!historyResponse.ok) {
-            throw new Error("Unable to load assessment history.");
+          if (!cancelled) {
+            setAssessmentError(
+              err?.message || "Unable to load CVD assessment history."
+            );
           }
-
-          const historyData = await historyResponse.json();
-
-          setAssessments(historyData.assessments || []);
-          setTotal(historyData.total || 0);
-        } catch (err) {
-          setAssessmentError(err.message);
+        } finally {
+          if (!cancelled) {
+            setAssessmentsLoading(false);
+          }
         }
       } catch (err) {
-        setError(err.message || "Something went wrong.");
+        if (!cancelled) {
+          setError(
+            err?.name === "AbortError"
+              ? "Timed out while loading your profile. Please try again."
+              : err.message || "Something went wrong."
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setAssessmentsLoading(false);
+        }
       }
     };
 
     fetchDashboard();
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
 
   const handleLogout = () => {
@@ -130,20 +148,65 @@ function PDashboard() {
     });
   };
 
-  const getInitials = (name) => {
-    if (!name || typeof name !== "string") return "P";
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return "P";
-    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  const formatCompactDate = (dateStr) => {
+    if (!dateStr) return "--";
+    const parsed = new Date(dateStr);
+    if (Number.isNaN(parsed.getTime())) return dateStr;
+    return parsed.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+    });
   };
+
+  const latestAssessment = assessments[0] || null;
+
+  useEffect(() => {
+    if (loading || !mainRef.current) return undefined;
+    return animateStaggeredEntrance(
+      mainRef.current,
+      ".dashboard-service-card, .guidance-card"
+    );
+  }, [loading]);
+
+  const trendPoints = useMemo(() => {
+    if (!assessments || assessments.length < 2) return [];
+    return [...assessments]
+      .slice(0, 5)
+      .reverse()
+      .map((item) => ({
+        id: item.id,
+        pct: Math.min(
+          100,
+          Math.max(0, Number(item.prediction_probability || 0) * 100)
+        ),
+        predictedClass: item.predicted_class,
+        createdAt: item.created_at,
+      }));
+  }, [assessments]);
 
   if (loading) {
     return (
-      <div className="dashboard-loading">
-        <div className="loading-spinner" aria-hidden="true" />
-        <h2>Loading Dashboard...</h2>
-        <p>Retrieving your health profile and clinical history.</p>
+      <div className="dashboard-loading-shell" role="status" aria-live="polite">
+        <span className="sr-only">Loading dashboard...</span>
+        <div className="dashboard-skeleton-card">
+          <SkeletonGroup>
+            <Skeleton width="180px" height="20px" />
+            <Skeleton variant="heading" width="55%" height="34px" />
+            <Skeleton width="78%" />
+          </SkeletonGroup>
+        </div>
+        <div className="dashboard-skeleton-grid">
+          {[1, 2, 3].map((item) => (
+            <div key={item} className="dashboard-skeleton-card">
+              <SkeletonGroup>
+                <Skeleton variant="circle" width="44px" height="44px" />
+                <Skeleton variant="heading" width="70%" />
+                <Skeleton width="92%" />
+                <Skeleton width="65%" />
+              </SkeletonGroup>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -151,20 +214,30 @@ function PDashboard() {
   if (error && !patient) {
     return (
       <div className="dashboard-loading">
-        <AlertCircle size={44} color="#ef4444" aria-hidden="true" />
-        <h2>Connection Error</h2>
-        <p>{error}</p>
-        <button type="button" onClick={() => window.location.reload()}>
-          Try Again
-        </button>
+        <div className="dashboard-error-shell">
+          <Alert
+            variant="error"
+            title="Unable to Load Dashboard"
+            actions={
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                leftIcon={<RotateCcw size={14} aria-hidden="true" />}
+                onClick={() => window.location.reload()}
+              >
+                Try Again
+              </Button>
+            }
+          >
+            {error}
+          </Alert>
+        </div>
       </div>
     );
   }
 
   if (!patient) return null;
-
-  const latestAssessment = assessments[0] || null;
-  const patientInitials = getInitials(patient?.name);
 
   return (
     <div className="dashboard-container">
@@ -176,64 +249,67 @@ function PDashboard() {
       />
 
       {/* Main Dashboard Content */}
-      <main className="dashboard-main">
-        {/* PART 2.A — Redesigned Welcome Hero with Avatar Glow & Background Orbs */}
-        <section className="dashboard-welcome-hero" aria-label="Welcome Overview">
-          {/* Subtle animated background orbs */}
-          <div className="hero-bg-orb hero-bg-orb-1" aria-hidden="true" />
-          <div className="hero-bg-orb hero-bg-orb-2" aria-hidden="true" />
-
-          <div className="welcome-hero-content">
-            <div className="welcome-hero-badge">
-              <span className="badge-pulse-dot" aria-hidden="true" />
-              <span>Patient Health Portal • Cardiovascular Overview</span>
-            </div>
-
-            <h1 className="welcome-hero-title">
-              Welcome back, <span className="welcome-name">{patient.name || "Patient"}</span>! 👋
-            </h1>
-
-            <p className="welcome-hero-subtitle">
-              Take proactive control of your heart health. Stay informed, track clinical risk factors, and monitor your cardiovascular parameters regularly.
-            </p>
-
-            <div className="welcome-hero-meta">
-              {patient.email && (
-                <div className="welcome-meta-pill" title="Registered Email">
-                  <Mail size={14} aria-hidden="true" />
-                  <span>{patient.email}</span>
-                </div>
-              )}
-              <div className="welcome-meta-pill status-verified" title="Account Status">
-                <ShieldCheck size={14} aria-hidden="true" />
-                <span>Verified Patient Account</span>
-              </div>
-            </div>
+      <main ref={mainRef} className="dashboard-main">
+        {/* Prominent Green-Tinted Profile Hero Card */}
+        <header className="dashboard-welcome-hero" aria-label="Welcome Overview">
+          <div className="welcome-hero-backdrop" aria-hidden="true">
+            <span className="welcome-hero-orb welcome-hero-orb--one" />
+            <span className="welcome-hero-orb welcome-hero-orb--two" />
+            <svg
+              className="welcome-hero-wave"
+              viewBox="0 0 600 180"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle cx="520" cy="70" r="92" stroke="currentColor" strokeWidth="1" opacity="0.28" />
+              <circle cx="520" cy="70" r="56" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" opacity="0.32" />
+              <path
+                d="M0 120 C 90 60, 170 160, 260 105 C 340 55, 420 140, 520 75 C 555 52, 580 48, 600 54"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M0 150 C 110 95, 200 175, 300 120 C 390 70, 470 155, 600 95"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                opacity="0.65"
+              />
+            </svg>
           </div>
 
-          {/* Patient Avatar Presentation - Clickable Link to /profile (No separate square tile) */}
+          <div className="welcome-hero-content">
+            <h1 className="welcome-hero-title">
+              Welcome back,{" "}
+              <span className="welcome-name">{patient.name || "Patient"}</span>
+            </h1>
+
+            {patient.email && (
+              <div className="welcome-hero-meta">
+                <span className="welcome-meta-text">{patient.email}</span>
+              </div>
+            )}
+          </div>
+
           <Link
             to="/profile"
             className="welcome-hero-avatar-link"
-            title="View My Profile"
+            title="View & manage your profile and medical records"
             aria-label={`View profile for ${patient.name || "Patient"}`}
+            {...getRippleProps()}
           >
-            <div className="hero-avatar-glow-ring" aria-hidden="true" />
-            <div className="hero-avatar-circle">
-              <span className="hero-avatar-initials">{patientInitials}</span>
+            <div className="hero-avatar-circle" aria-hidden="true">
+              <User size={21} strokeWidth={2.1} />
             </div>
-            <div className="hero-avatar-status-pill">
-              <span className="avatar-status-dot" aria-hidden="true" />
-              <span>HeartGuard Active</span>
-            </div>
+            <span className="hero-avatar-caption">Profile</span>
           </Link>
-        </section>
+        </header>
 
-        {/* PART 2.B — Three Service Cards in One Row */}
-        <section className="dashboard-services-section" aria-label="Core Healthcare Services">
+        {/* Core Healthcare Services */}
+        <section className="dashboard-services-section" aria-label="Core Services">
           <div className="section-label-header">
             <h2>Core Services</h2>
-            <span>Quick access to primary cardiovascular tools</span>
           </div>
 
           <div className="dashboard-services-grid">
@@ -242,286 +318,332 @@ function PDashboard() {
               to="/assessment"
               className="dashboard-service-card card-assessment"
               aria-label="Start Heart Risk Assessment"
+              {...getRippleProps()}
             >
               <div className="service-card-top">
-                <div className="service-icon-box icon-assessment">
-                  <HeartPulse size={26} aria-hidden="true" />
-                </div>
-                <span className="service-tag tag-assessment">AI Diagnostic</span>
+                <span className="service-icon-inline icon-assessment" aria-hidden="true">
+                  <HeartPulse size={20} />
+                </span>
               </div>
               <div className="service-card-body">
                 <h3>Heart Risk Assessment</h3>
                 <p>
-                  Evaluate potential cardiovascular risk using machine learning models trained on verified clinical parameters.
+                  Evaluate 11 clinical and lifestyle risk parameters.
                 </p>
               </div>
-              <div className="service-card-footer">
-                <span className="service-action-hint">
-                  Launch Assessment <ArrowRight size={15} aria-hidden="true" />
-                </span>
-              </div>
+              <span className="service-action-hint">
+                Start Assessment
+              </span>
             </Link>
 
             {/* Service 2: Find Doctors */}
             <Link
               to="/find-doctors"
               className="dashboard-service-card card-doctors"
-              aria-label="Find and consult heart doctors"
+              aria-label="Find Doctors"
+              {...getRippleProps()}
             >
               <div className="service-card-top">
-                <div className="service-icon-box icon-doctors">
-                  <Stethoscope size={26} aria-hidden="true" />
-                </div>
-                <span className="service-tag tag-doctors">Specialist Network</span>
+                <span className="service-icon-inline icon-doctors" aria-hidden="true">
+                  <Stethoscope size={20} />
+                </span>
               </div>
               <div className="service-card-body">
                 <h3>Find Doctors</h3>
                 <p>
-                  Connect with certified cardiologists and cardiac surgeons, check credentials, and book specialized consultations.
+                  Explore cardiologist profiles and specialist care.
                 </p>
               </div>
-              <div className="service-card-footer">
-                <span className="service-action-hint">
-                  Explore Doctors <ArrowRight size={15} aria-hidden="true" />
-                </span>
-              </div>
+              <span className="service-action-hint">
+                Find Doctors
+              </span>
             </Link>
 
-            {/* Service 3: Healthcare Lifeline */}
+            {/* Service 3: Lifeline */}
             <Link
               to="/heart-resources"
               className="dashboard-service-card card-lifeline"
-              aria-label="Access Healthcare Lifeline resources"
+              aria-label="Open HeartGuard AI Lifeline"
+              {...getRippleProps()}
             >
               <div className="service-card-top">
-                <div className="service-icon-box icon-lifeline">
-                  <LifeBuoy size={26} aria-hidden="true" />
-                </div>
-                <span className="service-tag tag-lifeline">Essential Supplies</span>
-              </div>
-              <div className="service-card-body">
-                <h3>Healthcare Lifeline</h3>
-                <p>
-                  Locate critical cardiac medicines, emergency injections, blood banks, and oxygen resources across India.
-                </p>
-              </div>
-              <div className="service-card-footer">
-                <span className="service-action-hint">
-                  Access Lifeline Resources <ArrowRight size={15} aria-hidden="true" />
+                <span className="service-icon-inline icon-lifeline" aria-hidden="true">
+                  <LifeBuoy size={20} />
                 </span>
               </div>
+              <div className="service-card-body">
+                <h3>Lifeline</h3>
+                <p>
+                  Browse heart medicines, equipment, blood &amp; oxygen references.
+                </p>
+              </div>
+              <span className="service-action-hint">
+                Open Lifeline
+              </span>
             </Link>
           </div>
         </section>
 
-        {/* PART 2.C — Assessment Statistics (Modern Glass Widgets) */}
+        {/* Assessment Analytics (Unified Coherent Data Panel) */}
         <section className="dashboard-stats-section" aria-label="Assessment Statistics">
           <div className="section-label-header">
             <h2>Assessment Metrics</h2>
-            <span>Your historical model results and activity</span>
           </div>
 
-          <div className="dashboard-stats-grid">
-            <div className="stat-card">
-              <div className="stat-icon-wrapper stat-icon-blue">
-                <ClipboardCheck size={22} aria-hidden="true" />
+          <div className="dashboard-analytics-panel">
+            <div className="dashboard-metrics-strip">
+              <div className="metric-cell" title="Saved cardiovascular evaluations">
+                <div className="metric-label-row">
+                  <ClipboardCheck size={14} className="metric-cell-icon" aria-hidden="true" />
+                  <span className="stat-label">Assessments</span>
+                </div>
+                {assessmentsLoading ? (
+                  <Skeleton width="52px" height="26px" className="stat-skeleton-val" />
+                ) : (
+                  <div className="stat-value hg-tabular">
+                    {assessmentError ? "--" : total}
+                  </div>
+                )}
               </div>
-              <div className="stat-info">
-                <span className="stat-label">Total Assessments</span>
-                <h3 className="stat-value">{assessmentError ? "--" : total}</h3>
-                <p className="stat-desc">Saved clinical assessments</p>
+
+              <div
+                className="metric-cell"
+                title={
+                  latestAssessment
+                    ? `Estimated cardiovascular score: ${(Number(latestAssessment.prediction_probability || 0) * 100).toFixed(2)}%`
+                    : "Most recent assessment outcome"
+                }
+              >
+                <div className="metric-label-row">
+                  <Activity size={14} className="metric-cell-icon" aria-hidden="true" />
+                  <span className="stat-label">Latest Result</span>
+                </div>
+                {assessmentsLoading ? (
+                  <Skeleton width="76px" height="26px" className="stat-skeleton-val" />
+                ) : (
+                  <div
+                    className={`stat-value hg-tabular ${
+                      latestAssessment
+                        ? latestAssessment.predicted_class === 1
+                          ? "result-positive"
+                          : "result-negative"
+                        : ""
+                    }`}
+                  >
+                    {assessmentError
+                      ? "--"
+                      : latestAssessment
+                        ? latestAssessment.predicted_class === 1
+                          ? "Elevated"
+                          : "Low Risk"
+                        : "--"}
+                  </div>
+                )}
+              </div>
+
+              <div
+                className="metric-cell"
+                title={latestAssessment ? formatDate(latestAssessment.created_at) : "Most recent evaluation date"}
+              >
+                <div className="metric-label-row">
+                  <Clock size={14} className="metric-cell-icon" aria-hidden="true" />
+                  <span className="stat-label">Last Check</span>
+                </div>
+                {assessmentsLoading ? (
+                  <Skeleton width="84px" height="26px" className="stat-skeleton-val" />
+                ) : (
+                  <div className="stat-value stat-value-date hg-tabular">
+                    {assessmentError
+                      ? "--"
+                      : latestAssessment
+                        ? formatCompactDate(latestAssessment.created_at)
+                        : "--"}
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="stat-card">
-              <div className="stat-icon-wrapper stat-icon-heart">
-                <Activity size={22} aria-hidden="true" />
-              </div>
-              <div className="stat-info">
-                <span className="stat-label">Latest Model Result</span>
-                <h3
-                  className={`stat-value ${
-                    latestAssessment
-                      ? latestAssessment.prediction === 1
-                        ? "result-positive"
-                        : "result-negative"
-                      : ""
-                  }`}
-                >
-                  {assessmentError
-                    ? "Unavailable"
-                    : latestAssessment
-                      ? latestAssessment.prediction === 1
-                        ? "Positive"
-                        : "Negative"
-                      : "Not Available"}
-                </h3>
-                <p className="stat-desc">
-                  {latestAssessment
-                    ? `${(latestAssessment.positive_probability * 100).toFixed(2)}% model score`
-                    : "Complete an assessment first"}
-                </p>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon-wrapper stat-icon-cal">
-                <Calendar size={22} aria-hidden="true" />
-              </div>
-              <div className="stat-info">
-                <span className="stat-label">Last Assessment</span>
-                <h3 className="stat-value stat-value-date">
-                  {assessmentError
-                    ? "--"
-                    : latestAssessment
-                      ? formatDate(latestAssessment.created_at)
-                      : "--"}
-                </h3>
-                <p className="stat-desc">
-                  {latestAssessment
-                    ? "Most recent saved assessment"
-                    : "No saved assessment yet"}
-                </p>
-              </div>
-            </div>
+            {!assessmentsLoading && !assessmentError && trendPoints.length >= 2 && (
+              <ProbabilityTrendChart
+                points={trendPoints}
+                title="Recent Assessment Trend"
+                subtitle={`Estimated risk trajectory across your last ${trendPoints.length} assessments`}
+                formatDate={formatDate}
+                metricMode="delta"
+                ariaLabel="Recent heart assessment trend"
+              />
+            )}
           </div>
         </section>
 
-        {/* Recent Assessments List */}
-        <section className="dashboard-section" aria-label="Recent Assessments">
+        {/* Recent Assessments List (Open Section + Clean Single List Panel) */}
+        <section className="dashboard-open-section" aria-label="Recent Assessments">
           <div className="section-heading">
             <div>
               <h2>Recent Assessments</h2>
-              <p className="section-subtext">Recent cardiovascular assessments stored in your account</p>
+              <p className="section-subtext">Saved cardiovascular evaluations stored in your account</p>
             </div>
             <Link to="/history" className="view-all-link">
-              View All History <ArrowRight size={14} aria-hidden="true" />
+              View All History
             </Link>
           </div>
 
-          {assessmentError && (
-            <div className="empty-assessment">
-              <AlertCircle size={36} color="#ef4444" aria-hidden="true" />
-              <h3>Unable to Load Assessments</h3>
-              <p>{assessmentError}</p>
-              <Link to="/history">Open Assessment History</Link>
-            </div>
-          )}
-
-          {!assessmentError && assessments.length === 0 && (
-            <div className="empty-assessment">
-              <ClipboardCheck size={38} color="var(--primary)" aria-hidden="true" />
-              <h3>No Assessments Yet</h3>
-              <p>Your completed and saved heart assessments will appear here.</p>
-              <Link to="/assessment">Take Your First Assessment</Link>
-            </div>
-          )}
-
-          {!assessmentError && assessments.length > 0 && (
-            <div className="recent-assessments-list">
-              {assessments.map((assessment) => (
-                <div key={assessment.id} className="recent-assessment-item">
-                  <div className="recent-assessment-top">
-                    <span className="recent-assessment-id">
-                      Assessment #{assessment.id}
-                    </span>
-
-                    <span
-                      className={`recent-assessment-badge ${
-                        assessment.prediction === 1
-                          ? "badge-high-risk"
-                          : "badge-low-risk"
-                      }`}
-                    >
-                      {assessment.prediction === 1
-                        ? "Positive model result"
-                        : "Negative model result"}
-                    </span>
-                  </div>
-
-                  <div className="recent-assessment-meta">
-                    <span>{formatDate(assessment.created_at)}</span>
-                    <span className="model-score-chip">
-                      Model score: {(assessment.positive_probability * 100).toFixed(2)}%
-                    </span>
-                  </div>
+          {assessmentsLoading && (
+            <div className="recent-assessments-panel">
+              {[1, 2, 3].map((row) => (
+                <div key={row} className="recent-assessment-skeleton">
+                  <SkeletonGroup>
+                    <Skeleton width="42%" height="18px" />
+                    <Skeleton width="68%" height="14px" />
+                  </SkeletonGroup>
                 </div>
               ))}
             </div>
           )}
+
+          {!assessmentsLoading && assessmentError && (
+            <Alert
+              variant="error"
+              title="Unable to Load Assessments"
+              actions={
+                <Link to="/history" className="hg-btn hg-btn--outline hg-btn--sm">
+                  Open Assessment History
+                </Link>
+              }
+            >
+              {assessmentError}
+            </Alert>
+          )}
+
+          {!assessmentsLoading && !assessmentError && assessments.length === 0 && (
+            <EmptyState
+              compact
+              icon={ClipboardCheck}
+              title="No Assessments Yet"
+              description="Your completed and saved cardiovascular evaluations will appear here once submitted."
+              action={
+                <Link to="/assessment" className="hg-btn hg-btn--primary hg-btn--md">
+                  Take Your First Assessment
+                </Link>
+              }
+            />
+          )}
+
+          {!assessmentsLoading && !assessmentError && assessments.length > 0 && (
+            <div className="recent-assessments-list">
+              {assessments.map((assessment) => {
+                const probPct = (Number(assessment.prediction_probability || 0) * 100).toFixed(2);
+                const isClassOne = assessment.predicted_class === 1;
+                return (
+                  <Link
+                    key={assessment.id}
+                    to={`/result?id=${encodeURIComponent(assessment.id)}`}
+                    className="recent-assessment-item"
+                  >
+                    <div className="recent-assessment-top">
+                      <span className="recent-assessment-id hg-tabular">
+                        Heart Assessment #{assessment.id}
+                      </span>
+
+                      <span
+                        className={`recent-assessment-badge ${
+                          isClassOne ? "badge-high-risk" : "badge-low-risk"
+                        }`}
+                      >
+                        {isClassOne ? "Elevated Risk" : "Lower Risk"}
+                      </span>
+                    </div>
+
+                    <div className="recent-assessment-meta hg-tabular">
+                      <span>{formatDate(assessment.created_at)}</span>
+                      <span className="model-score-chip">
+                        Estimated score: {probPct}%
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </section>
 
-        {/* PART 2.D — Heart Health Tips (Clickable to Health Awareness) */}
-        <section className="dashboard-section" aria-label="Heart Health Tips">
+        {/* Heart Health Guidance — Three Distinct Editorial Cards */}
+        <section className="dashboard-open-section" aria-label="Heart Health Tips">
           <div className="section-heading">
             <div>
-              <h2>Heart Health Tips</h2>
-              <p className="section-subtext">Actionable lifestyle guidelines for lifelong cardiovascular wellness</p>
+              <h2>Heart Health Guidance</h2>
+              <p className="section-subtext">Practical daily habits for lifelong cardiovascular wellness</p>
             </div>
             <Link to="/health-awareness" className="view-all-link">
-              Explore Education <ArrowRight size={14} aria-hidden="true" />
+              Explore Education
             </Link>
           </div>
 
-          <div className="tips-grid">
+          <div className="guidance-editorial-grid">
             <Link
               to="/health-awareness"
-              className="tip-card"
+              className="guidance-card guidance-card--nutrition"
               title="Learn about heart-healthy nutrition"
               aria-label="Eat Healthy - Learn more in Health Awareness"
+              {...getRippleProps()}
             >
-              <div className="tip-icon-box">
-                <Apple size={24} aria-hidden="true" />
+              <div className="guidance-card-head">
+                <span className="guidance-icon-badge" aria-hidden="true">
+                  <Apple size={19} />
+                </span>
+                <span className="guidance-tag">Daily Nutrition</span>
               </div>
-              <div className="tip-content">
+              <div className="guidance-card-body">
                 <h3>Eat Heart-Healthy</h3>
                 <p>
-                  Choose balanced meals rich in fiber, leafy greens, and healthy fats while limiting sodium.
+                  Choose balanced meals rich in fiber, leafy greens, and healthy fats while keeping sodium intake measured.
                 </p>
-                <span className="tip-learn-more">
-                  Learn nutrition tips <ArrowRight size={14} aria-hidden="true" />
-                </span>
               </div>
+              <span className="guidance-card-cta">Read nutrition guide</span>
             </Link>
 
             <Link
               to="/health-awareness"
-              className="tip-card"
+              className="guidance-card guidance-card--activity"
               title="Learn about cardiovascular physical activity"
               aria-label="Stay Active - Learn more in Health Awareness"
+              {...getRippleProps()}
             >
-              <div className="tip-icon-box">
-                <Footprints size={24} aria-hidden="true" />
+              <div className="guidance-card-head">
+                <span className="guidance-icon-badge" aria-hidden="true">
+                  <Footprints size={19} />
+                </span>
+                <span className="guidance-tag">Movement</span>
               </div>
-              <div className="tip-content">
+              <div className="guidance-card-body">
                 <h3>Stay Active</h3>
                 <p>
-                  Incorporate 30 minutes of moderate aerobic activity into your daily routine to strengthen heart muscle.
+                  Aim for 30 minutes of moderate aerobic activity daily to strengthen heart muscle and steady resting pulse.
                 </p>
-                <span className="tip-learn-more">
-                  View exercise tips <ArrowRight size={14} aria-hidden="true" />
-                </span>
               </div>
+              <span className="guidance-card-cta">Read exercise guide</span>
             </Link>
 
             <Link
               to="/health-awareness"
-              className="tip-card"
+              className="guidance-card guidance-card--hydration"
               title="Learn about hydration and cardiovascular health"
               aria-label="Stay Hydrated - Learn more in Health Awareness"
+              {...getRippleProps()}
             >
-              <div className="tip-icon-box">
-                <Droplets size={24} aria-hidden="true" />
+              <div className="guidance-card-head">
+                <span className="guidance-icon-badge" aria-hidden="true">
+                  <Droplets size={19} />
+                </span>
+                <span className="guidance-tag">Fluid Balance</span>
               </div>
-              <div className="tip-content">
+              <div className="guidance-card-body">
                 <h3>Maintain Hydration</h3>
                 <p>
-                  Drink adequate water throughout the day to support optimal blood viscosity and healthy circulation.
+                  Keep regular water intake across the day to support healthy circulation and reduce cardiovascular strain.
                 </p>
-                <span className="tip-learn-more">
-                  Read hydration guide <ArrowRight size={14} aria-hidden="true" />
-                </span>
               </div>
+              <span className="guidance-card-cta">Read hydration guide</span>
             </Link>
           </div>
         </section>

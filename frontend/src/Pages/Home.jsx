@@ -1,13 +1,18 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTheme } from "../context/useTheme";
+import BrandMark from "../components/BrandMark";
+import { getRippleProps } from "../utils/ripple";
+import { animateHeroExperience } from "../utils/gsapAnimations";
 
 import {
-  HeartPulse, Menu, X, Activity, ShieldCheck, BrainCircuit,
-  Stethoscope, ArrowRight, ChevronRight, Droplets, Wind, Pill,
-  Syringe, Hospital, ClipboardList, Sparkles, PhoneCall, Users,
-  HeartHandshake, CheckCircle2, Bot
+  HeartPulse, Activity, ShieldCheck, BrainCircuit,
+  Stethoscope, Droplets, Wind, Pill,
+  Syringe, Hospital, ClipboardList, PhoneCall, Users,
+  HeartHandshake, CheckCircle2, Bot, Home as HomeIcon,
+  Info, LayoutGrid, LifeBuoy, LayoutDashboard, UserRound,
+  LogOut, LogIn
 } from "lucide-react";
 
 import "./Home.css";
@@ -18,7 +23,6 @@ const translations = {
     dashboard: "Dashboard",
     profile: "Profile",
     logout: "Logout",
-    heroBadge: "Your Partner in Heart Health",
     heroTitle: "Take Care of Your Heart.",
     heroTitle2: "Live a Healthier Life.",
     heroDescription: "HeartGuard AI brings together heart-health awareness, intelligent assessment tools, healthcare resources and emergency support to help you make informed decisions about your health.",
@@ -27,10 +31,10 @@ const translations = {
     explorePlatform: "Explore Platform",
     highlights: ["Health Awareness", "AI Assistance", "Emergency Support"],
     heartHealth: "Heart Health",
-    understandHealth: "Understand your health",
+    understandHealth: "Understand your heart",
     stayInformed: "Stay Informed",
     informedDecisions: "Make informed decisions",
-    trust: ["Health Awareness", "AI Assistance", "Heart Monitoring", "Healthcare Resources"],
+    trust: ["Health Awareness", "AI Assistance", "Heart Monitoring", "Stay Informed"],
     aboutLabel: "ABOUT HEARTGUARD AI",
     aboutTitle: "Bringing Heart Health",
     aboutTitle2: "Closer to Everyone",
@@ -38,10 +42,10 @@ const translations = {
     aboutP2: "Our goal is to combine technology and healthcare awareness to help people understand potential risks, learn preventive practices and find relevant support.",
     aboutPoints: ["Accessible heart-health information", "Technology-assisted assessment", "Healthcare resource information"],
     exploreHeartGuardAI: "Explore HeartGuard AI",
-    aiLabel: "HEARTWISE AI — PREVIEW",
+    aiLabel: "HEARTWISE AI",
     aiTitle: "Your Intelligent Heart Health Companion",
-    aiDescription: "HeartWise AI is a frontend preview companion designed to showcase educational cardiovascular guidance. The backend chat service is not active on this system.",
-    exploreAI: "Explore HeartWise AI (Preview)",
+    aiDescription: "HeartWise AI provides interactive cardiovascular health education powered by Gemini, helping you understand risk metrics, preventive habits, and warning signs.",
+    exploreAI: "Open HeartWise AI",
     aiDisclaimer: "AI guidance is informational and does not replace professional medical diagnosis or emergency care.",
     lifelineLabel: "HEARTGUARD AI LIFELINE",
     lifelineTitle: "Essential Healthcare",
@@ -57,13 +61,13 @@ const translations = {
     featuresTitle2: "Better Heart Health",
     featuresDescription: "Explore the tools and services available through the HeartGuard AI platform.",
     featureTitles: [
-      "Heart Risk Assessment", "HeartWise AI (Preview)", "Health Awareness",
-      "HeartGuard AI Lifeline (Demo)", "Find Doctors (Demo)", "Emergency Support",
+      "Heart Risk Assessment", "HeartWise AI", "Health Awareness",
+      "HeartGuard AI Lifeline", "Find Doctors (Demo)", "Emergency Support",
       "Patient Dashboard", "Doctor Portal (Demo)"
     ],
     featureDescriptions: [
-      "Evaluate clinical parameters using our trained Random Forest model to understand potential heart-related risk factors.",
-      "Explore a conceptual AI companion interface for cardiovascular health guidance (frontend preview mode).",
+      "Evaluate 11 clinical and lifestyle parameters to understand potential cardiovascular risk patterns.",
+      "Ask cardiovascular wellness and prevention questions using the integrated HeartWise AI assistant.",
       "Learn about cardiovascular health, preventive habits, circulatory conditions, and important warning signs.",
       "Explore sample listings for heart-related medicines, emergency equipment, blood and oxygen resource directories.",
       "Discover sample doctor profiles and experience a local demonstration booking workflow.",
@@ -112,7 +116,7 @@ const translations = {
     understandHealth: "নিজের স্বাস্থ্য বুঝুন",
     stayInformed: "সচেতন থাকুন",
     informedDecisions: "সঠিক সিদ্ধান্ত নিন",
-    trust: ["স্বাস্থ্য সচেতনতা", "AI সহায়তা", "হৃদ্‌স্বাস্থ্য পর্যবেক্ষণ", "চিকিৎসা সংক্রান্ত তথ্য"],
+    trust: ["স্বাস্থ্য সচেতনতা", "AI সহায়তা", "হৃদ্‌স্বাস্থ্য পর্যবেক্ষণ", "সচেতন থাকুন"],
     aboutLabel: "HEARTGUARD AI সম্পর্কে",
     aboutTitle: "হৃদ্‌স্বাস্থ্যকে",
     aboutTitle2: "সবার আরও কাছে নিয়ে আসা",
@@ -120,10 +124,10 @@ const translations = {
     aboutP2: "প্রযুক্তি ও স্বাস্থ্য সচেতনতার সমন্বয়ে সম্ভাব্য ঝুঁকি বোঝা, প্রতিরোধমূলক অভ্যাস শেখা এবং প্রয়োজনীয় সহায়তা খুঁজে পেতে সাহায্য করাই আমাদের লক্ষ্য।",
     aboutPoints: ["সহজে হৃদ্‌স্বাস্থ্য সংক্রান্ত তথ্য", "প্রযুক্তিনির্ভর স্বাস্থ্য মূল্যায়ন", "চিকিৎসা সংক্রান্ত তথ্য"],
     exploreHeartGuardAI: "HeartGuard AI দেখুন",
-    aiLabel: "HEARTWISE AI — প্রিভিউ",
+    aiLabel: "HEARTWISE AI",
     aiTitle: "আপনার বুদ্ধিমান হৃদ্‌স্বাস্থ্য সহায়ক",
-    aiDescription: "HeartWise AI একটি ফ্রন্টএন্ড প্রিভিউ সহায়ক যা হৃদ্‌স্বাস্থ্য শিক্ষা প্রদর্শনের জন্য তৈরি। এই সিস্টেমে ব্যাকএন্ড চ্যাট পরিষেবা সক্রিয় নয়।",
-    exploreAI: "HeartWise AI দেখুন (প্রিভিউ)",
+    aiDescription: "HeartWise AI-এর মাধ্যমে হৃদ্‌স্বাস্থ্য, প্রতিরোধমূলক অভ্যাস এবং ঝুঁকির কারণ সম্পর্কে শিক্ষামূলক তথ্য জানুন।",
+    exploreAI: "HeartWise AI খুলুন",
     aiDisclaimer: "AI-এর তথ্য শুধুমাত্র শিক্ষামূলক। এটি চিকিৎসকের রোগ নির্ণয় বা জরুরি চিকিৎসার বিকল্প নয়।",
     lifelineLabel: "HEARTGUARD AI লাইফলাইন",
     lifelineTitle: "প্রয়োজনীয় চিকিৎসা",
@@ -138,10 +142,10 @@ const translations = {
     featuresTitle: "হৃদ্‌স্বাস্থ্যের জন্য",
     featuresTitle2: "আপনার প্রয়োজনীয় সবকিছু",
     featuresDescription: "HeartGuard AI প্ল্যাটফর্মে উপলব্ধ পরিষেবা ও সরঞ্জামগুলি দেখুন।",
-    featureTitles: ["হৃদ্‌রোগের ঝুঁকি মূল্যায়ন", "HeartWise AI (প্রিভিউ)", "স্বাস্থ্য সচেতনতা", "HeartGuard AI লাইফলাইন (ডেমো)", "চিকিৎসক খুঁজুন (ডেমো)", "জরুরি সহায়তা", "রোগীর ড্যাশবোর্ড", "চিকিৎসক পোর্টাল (ডেমো)"],
+    featureTitles: ["হৃদ্‌রোগের ঝুঁকি মূল্যায়ন", "HeartWise AI", "স্বাস্থ্য সচেতনতা", "HeartGuard AI লাইফলাইন (ডেমো)", "চিকিৎসক খুঁজুন (ডেমো)", "জরুরি সহায়তা", "রোগীর ড্যাশবোর্ড", "চিকিৎসক পোর্টাল (ডেমো)"],
     featureDescriptions: [
-      "প্রশিক্ষিত র্যান্ডম ফরেস্ট মডেল ব্যবহার করে গুরুত্বপূর্ণ পরামিতি মূল্যায়নের মাধ্যমে সম্ভাব্য হৃদ্‌রোগের ঝুঁকি জানুন।",
-      "হৃদ্‌স্বাস্থ্য বিষয়ক শিক্ষামূলক নির্দেশনার জন্য একটি নমুনা AI সহায়কের ইন্টারফেস দেখুন (ফ্রন্টএন্ড প্রিভিউ)।",
+      "৭০,০০০+ রেকর্ডে প্রশিক্ষিত পরীক্ষামূলক মডেলের মাধ্যমে ১১টি গুরুত্বপূর্ণ স্বাস্থ্য সূচক মূল্যায়ন করুন।",
+      "সমন্বিত HeartWise AI সহায়কের সঙ্গে হৃদ্‌স্বাস্থ্য বিষয়ক শিক্ষামূলক প্রশ্নোত্তর দেখুন।",
       "হৃদ্‌স্বাস্থ্য, প্রতিরোধমূলক অভ্যাস, সংবহনতন্ত্রের রোগ এবং সতর্কতামূলক লক্ষণ সম্পর্কে জানুন।",
       "হৃদ্‌রোগের ওষুধ, জরুরি সরঞ্জাম, রক্ত এবং অক্সিজেন সংক্রান্ত ডিরেক্টরির নমুনা তালিকা দেখুন।",
       "নমুনা বিশেষজ্ঞ চিকিৎসকের প্রোফাইল ব্রাউজ করুন এবং স্থানীয় ডেমো বুকিং পদ্ধতি পরীক্ষা করুন।",
@@ -187,7 +191,7 @@ const translations = {
     understandHealth: "अपने स्वास्थ्य को समझें",
     stayInformed: "जानकारी रखें",
     informedDecisions: "सोच-समझकर निर्णय लें",
-    trust: ["स्वास्थ्य जागरूकता", "AI सहायता", "हृदय निगरानी", "स्वास्थ्य सेवाओं की जानकारी"],
+    trust: ["स्वास्थ्य जागरूकता", "AI सहायता", "हृदय निगरानी", "जानकारी रखें"],
     aboutLabel: "HEARTGUARD AI के बारे में",
     aboutTitle: "हृदय स्वास्थ्य को",
     aboutTitle2: "हर किसी के करीब लाना",
@@ -195,10 +199,10 @@ const translations = {
     aboutP2: "हमारा उद्देश्य तकनीक और स्वास्थ्य जागरूकता को जोड़कर लोगों को संभावित जोखिम समझने, बचाव के तरीके सीखने और सही सहायता खोजने में मदद करना है।",
     aboutPoints: ["आसानी से उपलब्ध हृदय स्वास्थ्य जानकारी", "तकनीक-सहायता प्राप्त मूल्यांकन", "स्वास्थ्य सेवाओं की जानकारी"],
     exploreHeartGuardAI: "HeartGuard AI देखें",
-    aiLabel: "HEARTWISE AI — पूर्वावलोकन (Preview)",
+    aiLabel: "HEARTWISE AI",
     aiTitle: "आपका बुद्धिमान हृदय स्वास्थ्य साथी",
-    aiDescription: "HeartWise AI एक फ़्रंटएंड पूर्वावलोकन सहायक है जो हृदय स्वास्थ्य मार्गदर्शन प्रदर्शित करने के लिए बनाया गया है। इस सिस्टम पर चैट बैकएंड सेवा सक्रिय नहीं है।",
-    exploreAI: "HeartWise AI देखें (Preview)",
+    aiDescription: "HeartWise AI हृदय स्वास्थ्य मार्गदर्शन, रोकथाम की आदतें और जोखिम से जुड़े संकेत समझने में मदद करने वाला इंटरैक्टिव शैक्षिक सहायक है।",
+    exploreAI: "HeartWise AI खोलें",
     aiDisclaimer: "AI की जानकारी केवल शैक्षिक उद्देश्य के लिए है। यह डॉक्टर की जाँच या आपातकालीन चिकित्सा का विकल्प नहीं है।",
     lifelineLabel: "HEARTGUARD AI लाइफलाइन",
     lifelineTitle: "आवश्यक स्वास्थ्य सेवाओं की",
@@ -213,15 +217,15 @@ const translations = {
     featuresTitle: "बेहतर हृदय स्वास्थ्य के लिए",
     featuresTitle2: "आपकी ज़रूरत की हर सुविधा",
     featuresDescription: "HeartGuard AI प्लेटफ़ॉर्म पर उपलब्ध सुविधाओं और सेवाओं को देखें।",
-    featureTitles: ["हृदय जोखिम मूल्यांकन", "HeartWise AI (Preview)", "स्वास्थ्य जागरूकता", "HeartGuard AI लाइफलाइन (डेमो)", "डॉक्टर खोजें (डेमो)", "आपातकालीन सहायता", "रोगी डैशबोर्ड", "डॉक्टर पोर्टल (डेमो)"],
+    featureTitles: ["हृदय जोखिम मूल्यांकन", "HeartWise AI", "स्वास्थ्य जागरूकता", "HeartGuard AI लाइफलाइन (डेमो)", "डॉक्टर खोजें (डेमो)", "आपातकालीन सहायता", "रोगी डैशबोर्ड", "डॉक्टर पोर्टल (डेमो)"],
     featureDescriptions: [
-      "प्रशिक्षित रैंडम फ़ॉरेस्ट मॉडल द्वारा महत्वपूर्ण मापदंडों का मूल्यांकन करके संभावित जोखिम समझें।",
-      "हृदय स्वास्थ्य मार्गदर्शन के लिए एक वैचारिक AI साथी इंटरफ़ेस का पूर्वावलोकन करें (फ़्रंटएंड मोड)।",
+      "11 प्रमुख स्वास्थ्य और जीवनशैली मापदंडों का मूल्यांकन करके संभावित हृदय जोखिम संकेत समझें।",
+      "एकीकृत HeartWise AI सहायक के साथ हृदय स्वास्थ्य मार्गदर्शन और रोकथाम के प्रश्न पूछें।",
       "हृदय स्वास्थ्य, बचाव, परिसंचरण स्थितियों और चेतावनी संकेतों के बारे में विस्तार से जानें।",
       "हृदय दवाओं, आपातकालीन उपकरणों, रक्त और ऑक्सीजन प्रदाताओं की नमूना सूची देखें।",
       "विशेषज्ञ डॉक्टरों की प्रोफ़ाइल देखें और स्थानीय डेमो बुकिंग प्रक्रिया का अनुभव करें।",
       "आपातकालीन सहायता और इंटरैक्टिव मानचित्र के माध्यम से नजदीकी अस्पतालों की दिशा प्राप्त करें।",
-      "अपने व्यक्तिगत स्वास्थ्य डैशबोर्ड में पिछले रैंडम फ़ॉरेस्ट मूल्यांकन रिकॉर्ड प्रबंधित करें।",
+      "अपने व्यक्तिगत स्वास्थ्य डैशबोर्ड में पिछले हृदय मूल्यांकन रिकॉर्ड प्रबंधित करें।",
       "स्वास्थ्य पेशेवरों के लिए अपॉइंटमेंट प्रबंधन का एक सिम्युलेटेड वर्कस्पेस पूर्वावलोकन।"
     ],
     featureLabels: ["मूल्यांकन शुरू करें", "AI पूर्वावलोकन", "और जानें", "संसाधन देखें", "डॉक्टर खोजें", "सहायता प्राप्त करें", "डैशबोर्ड खोलें", "डॉक्टर पोर्टल"],
@@ -248,6 +252,8 @@ const translations = {
 
 function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeHash, setActiveHash] = useState("#home");
+  const navRef = useRef(null);
 
   const [isAuthenticated, setIsAuthenticated] = useState(() =>
     Boolean(sessionStorage.getItem("heartcareToken"))
@@ -270,7 +276,41 @@ function Home() {
   }, []);
 
   useEffect(() => {
-    const elements = document.querySelectorAll(".home-page .reveal");
+    if (!menuOpen) return;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    const handlePointerDown = (event) => {
+      if (navRef.current && !navRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+    };
+  }, [menuOpen]);
+
+  // Restore scroll reveal animations across Homepage sections & feature cards
+  useEffect(() => {
+    const cleanupHero = animateHeroExperience(document.querySelector(".home-page .hero"));
+    const elements = Array.from(document.querySelectorAll(".home-page .reveal"));
+    if (elements.length === 0) return;
+
+    const prefersReduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ||
+      document.documentElement.dataset.hcReducedMotion === "true";
+
+    if (prefersReduced || typeof IntersectionObserver === "undefined") {
+      elements.forEach((el) => el.classList.add("revealed"));
+      return;
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -281,18 +321,43 @@ function Home() {
           }
         });
       },
-      {
-        threshold: 0.12,
-        rootMargin: "0px 0px -35px 0px"
-      }
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
     );
 
-    elements.forEach((element) => observer.observe(element));
+    const checkVisible = () => {
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      elements.forEach((el) => {
+        if (el.classList.contains("revealed")) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.top < vh * 0.96 && rect.bottom > 0) {
+          el.classList.add("revealed");
+          observer.unobserve(el);
+        }
+      });
+    };
 
-    return () => observer.disconnect();
+    elements.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.96) {
+        el.classList.add("revealed");
+      } else {
+        observer.observe(el);
+      }
+    });
+
+    window.addEventListener("scroll", checkVisible, { passive: true });
+    return () => {
+      cleanupHero();
+      window.removeEventListener("scroll", checkVisible);
+      observer.disconnect();
+    };
   }, []);
 
   const closeMenu = () => setMenuOpen(false);
+  const handleSectionClick = (hash) => {
+    setActiveHash(hash);
+    setMenuOpen(false);
+  };
   const handleLogout = () => {
     sessionStorage.removeItem("heartcareToken");
     sessionStorage.removeItem("heartcarePatient");
@@ -311,36 +376,73 @@ function Home() {
     { icon: Hospital, link: "/doctor-dashboard" }
   ];
 
-  const trustIcons = [ShieldCheck, BrainCircuit, HeartPulse, Hospital];
+  const trustIcons = [ShieldCheck, BrainCircuit, HeartPulse, Activity];
 
   const lifelineIcons = [Pill, Syringe, Activity, Droplets, Wind, Hospital];
 
   const aboutIcons = [CheckCircle2, CheckCircle2, CheckCircle2];
 
+  const primaryWords = String(t.heroTitle || "").split(/\s+/).filter(Boolean);
+  const accentWords = String(t.heroTitle2 || "").split(/\s+/).filter(Boolean);
+
   return (
     <div className="home-page">
 
       {/* NAVIGATION */}
-      <nav className="navbar">
-        <Link to="/" className="logo" onClick={closeMenu}>
-          <HeartPulse size={31} strokeWidth={2.5} />
-          <span>HeartGuard AI</span>
+      <nav className="navbar" ref={navRef}>
+        <Link to="/" className="logo" onClick={closeMenu} aria-label="HeartGuard AI">
+          <BrandMark size={30} />
+          <span className="home-brand-text">HeartGuard AI</span>
         </Link>
 
         <button
+          type="button"
           className="menu-toggle"
           onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle navigation"
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={menuOpen}
+          aria-controls="home-mobile-nav"
         >
-          {menuOpen ? <X size={26} /> : <Menu size={26} />}
+          <span className={`hg-hamburger ${menuOpen ? "is-open" : ""}`} aria-hidden="true">
+            <span className="hg-hamburger-bar" />
+            <span className="hg-hamburger-bar" />
+            <span className="hg-hamburger-bar" />
+          </span>
         </button>
 
-        <div className={`nav-links ${menuOpen ? "active" : ""}`}>
-          <a href="#home" onClick={closeMenu}>{t.nav[0]}</a>
-          <a href="#about" onClick={closeMenu}>{t.nav[1]}</a>
-          <a href="#features" onClick={closeMenu}>{t.nav[2]}</a>
-          <a href="#lifeline" onClick={closeMenu}>{t.nav[3]}</a>
+        <div id="home-mobile-nav" className={`nav-links ${menuOpen ? "active" : ""}`}>
+          <a
+            href="#home"
+            className={activeHash === "#home" ? "is-active" : ""}
+            onClick={() => handleSectionClick("#home")}
+          >
+            <span className="nav-item-icon" aria-hidden="true"><HomeIcon size={15} /></span>
+            <span>{t.nav[0]}</span>
+          </a>
+          <a
+            href="#about"
+            className={activeHash === "#about" ? "is-active" : ""}
+            onClick={() => handleSectionClick("#about")}
+          >
+            <span className="nav-item-icon" aria-hidden="true"><Info size={15} /></span>
+            <span>{t.nav[1]}</span>
+          </a>
+          <a
+            href="#features"
+            className={activeHash === "#features" ? "is-active" : ""}
+            onClick={() => handleSectionClick("#features")}
+          >
+            <span className="nav-item-icon" aria-hidden="true"><LayoutGrid size={15} /></span>
+            <span>{t.nav[2]}</span>
+          </a>
+          <a
+            href="#lifeline"
+            className={activeHash === "#lifeline" ? "is-active" : ""}
+            onClick={() => handleSectionClick("#lifeline")}
+          >
+            <span className="nav-item-icon" aria-hidden="true"><LifeBuoy size={15} /></span>
+            <span>{t.nav[3]}</span>
+          </a>
           {isAuthenticated ? (
             <>
               <Link
@@ -348,7 +450,8 @@ function Home() {
                 className="nav-login"
                 onClick={closeMenu}
               >
-                {t.dashboard}
+                <span className="nav-item-icon" aria-hidden="true"><LayoutDashboard size={15} /></span>
+                <span>{t.dashboard}</span>
               </Link>
 
               <Link
@@ -356,7 +459,8 @@ function Home() {
                 className="nav-login"
                 onClick={closeMenu}
               >
-                {t.profile}
+                <span className="nav-item-icon" aria-hidden="true"><UserRound size={15} /></span>
+                <span>{t.profile}</span>
               </Link>
 
               <button
@@ -364,7 +468,8 @@ function Home() {
                 className="nav-register"
                 onClick={handleLogout}
               >
-                {t.logout}
+                <span className="nav-item-icon" aria-hidden="true"><LogOut size={15} /></span>
+                <span>{t.logout}</span>
               </button>
             </>
           ) : (
@@ -374,7 +479,8 @@ function Home() {
                 className="nav-login"
                 onClick={closeMenu}
               >
-                {t.nav[4]}
+                <span className="nav-item-icon" aria-hidden="true"><LogIn size={15} /></span>
+                <span>{t.nav[4]}</span>
               </Link>
 
               <Link
@@ -382,8 +488,7 @@ function Home() {
                 className="nav-register"
                 onClick={closeMenu}
               >
-                {t.nav[5]}
-                <ArrowRight size={16} />
+                <span>{t.nav[5]}</span>
               </Link>
             </>
           )}
@@ -393,15 +498,29 @@ function Home() {
       {/* HERO */}
       <section className="hero" id="home">
         <div className="hero-content">
-          <div className="hero-badge">
-            <Sparkles size={15} />
-            {t.heroBadge}
-          </div>
-
-          <h1>
-            {t.heroTitle}
-            <br />
-            <span>{t.heroTitle2}</span>
+          <h1 className="hero-headline-animated">
+            <span className="hero-line">
+              {primaryWords.map((word, idx) => (
+                <span
+                  key={`hw-${idx}`}
+                  className="hero-word"
+                  style={{ "--word-i": idx }}
+                >
+                  {word}
+                </span>
+              ))}
+            </span>
+            <span className="hero-line hero-line--accent">
+              {accentWords.map((word, idx) => (
+                <span
+                  key={`hwa-${idx}`}
+                  className="hero-word hero-word--accent"
+                  style={{ "--word-i": primaryWords.length + idx }}
+                >
+                  {word}
+                </span>
+              ))}
+            </span>
           </h1>
 
           <p>{t.heroDescription}</p>
@@ -409,25 +528,22 @@ function Home() {
           <div className="hero-buttons">
             <Link to="/assessment" className="primary-btn">
               {t.startAssessment}
-              <ArrowRight size={18} />
             </Link>
 
             <Link to="/live-health" className="live-health-home-btn">
-              <Activity size={19} />
+              <Activity size={19} aria-hidden="true" />
               {t.liveMonitoring}
-              <ArrowRight size={17} />
             </Link>
 
             <a href="#features" className="secondary-btn">
               {t.explorePlatform}
-              <ChevronRight size={18} />
             </a>
           </div>
 
           <div className="hero-highlights">
             {t.highlights.map((item) => (
               <div key={item}>
-                <CheckCircle2 size={17} /> {item}
+                <CheckCircle2 size={17} aria-hidden="true" /> {item}
               </div>
             ))}
           </div>
@@ -437,44 +553,85 @@ function Home() {
           <img src="/images/heart.png" alt="Heart health and medical care" />
 
           <div className="hero-float-card one">
-            <div className="float-icon"><Activity size={23} /></div>
+            <div className="float-icon"><Activity size={21} aria-hidden="true" /></div>
             <div>
               <strong>{t.heartHealth}</strong>
               <span>{t.understandHealth}</span>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="hero-float-card two">
-            <div className="float-icon"><ShieldCheck size={23} /></div>
-            <div>
-              <strong>{t.stayInformed}</strong>
-              <span>{t.informedDecisions}</span>
+      {/* TRUST / FEATURE CAPTION STRIP */}
+      <section className="trust-strip" aria-label="Platform highlights">
+        <div className="trust-ticker-viewport">
+          <div className="trust-ticker-track">
+            <div className="trust-ticker-group">
+              {trustIcons.map((Icon, index) => (
+                <div className="trust-item" key={`t1-${index}`}>
+                  <Icon size={15} strokeWidth={2.1} aria-hidden="true" />
+                  <span>{t.trust[index]}</span>
+                </div>
+              ))}
+            </div>
+            <div className="trust-ticker-group trust-ticker-group--clone" aria-hidden="true">
+              {trustIcons.map((Icon, index) => (
+                <div className="trust-item" key={`t2-${index}`}>
+                  <Icon size={15} strokeWidth={2.1} aria-hidden="true" />
+                  <span>{t.trust[index]}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* TRUST STRIP */}
-      <section className="trust-strip">
-        {trustIcons.map((Icon, index) => (
-          <div className="trust-item" key={index}>
-            <Icon />
-            <span>{t.trust[index]}</span>
-          </div>
-        ))}
-      </section>
-
       {/* ABOUT */}
       <section className="about-section" id="about">
-        <div className="about-image reveal reveal-left">
-          <img src="/images/heart.png" alt="HeartGuard AI healthcare awareness" />
-          <div className="about-image-badge">
-            <HeartPulse size={25} />
-            <div>
-              <strong>HeartGuard AI</strong>
-              <span>Care. Awareness. Support.</span>
-            </div>
+        <div
+          className="about-cv-visual reveal reveal-left"
+          role="img"
+          aria-label="Animated cardiovascular pulse and ECG-inspired waveform visualization"
+        >
+          <div className="cv-pulse-backdrop" aria-hidden="true">
+            <span className="cv-pulse-ring cv-pulse-ring--outer" />
+            <span className="cv-pulse-ring cv-pulse-ring--mid" />
+            <span className="cv-pulse-ring cv-pulse-ring--inner" />
           </div>
+
+          <svg
+            className="cv-waveform-svg"
+            viewBox="0 0 460 220"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="cvWaveStroke" x1="0" y1="0" x2="460" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.22" />
+                <stop offset="28%" stopColor="var(--primary)" stopOpacity="0.82" />
+                <stop offset="52%" stopColor="var(--ecg-highlight, #8be5dc)" stopOpacity="1" />
+                <stop offset="78%" stopColor="var(--primary)" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.22" />
+              </linearGradient>
+            </defs>
+
+            <line x1="16" y1="118" x2="444" y2="118" className="cv-baseline-rule" />
+
+            <path
+              d="M 16 118 L 88 118 C 98 118 104 108 112 108 C 120 108 126 118 136 118 L 160 118 L 170 130 L 186 38 L 202 178 L 216 96 L 228 118 L 252 118 C 264 118 272 98 286 98 C 300 98 308 118 320 118 L 352 118 L 362 127 L 374 68 L 386 154 L 396 106 L 406 118 L 444 118"
+              className="cv-wave-track"
+            />
+
+            <path
+              d="M 16 118 L 88 118 C 98 118 104 108 112 108 C 120 108 126 118 136 118 L 160 118 L 170 130 L 186 38 L 202 178 L 216 96 L 228 118 L 252 118 C 264 118 272 98 286 98 C 300 98 308 118 320 118 L 352 118 L 362 127 L 374 68 L 386 154 L 396 106 L 406 118 L 444 118"
+              stroke="url(#cvWaveStroke)"
+              className="cv-wave-sweep"
+            />
+
+            <circle cx="186" cy="38" r="10" className="cv-qrs-halo" />
+            <circle cx="186" cy="38" r="4.5" className="cv-qrs-dot" />
+          </svg>
         </div>
 
         <div className="about-content reveal reveal-right">
@@ -502,7 +659,6 @@ function Home() {
 
           <Link to="/health-awareness" className="primary-btn">
             {t.exploreHeartGuardAI}
-            <ArrowRight size={17} />
           </Link>
         </div>
       </section>
@@ -517,7 +673,6 @@ function Home() {
 
           <Link to="/heart-assistant" className="ai-button">
             {t.exploreAI}
-            <ArrowRight size={18} />
           </Link>
 
           <div className="ai-disclaimer">
@@ -551,18 +706,19 @@ function Home() {
 
             <Link to="/heart-resources" className="lifeline-button">
               {t.lifelineButton}
-              <ArrowRight size={18} />
             </Link>
 
             <small className="lifeline-note">{t.lifelineNote}</small>
           </div>
 
           <div className="lifeline-visual reveal reveal-right">
-            <div className="lifeline-orbit lifeline-orbit-one"></div>
-            <div className="lifeline-orbit lifeline-orbit-two"></div>
+            <div className="lifeline-orbit-stage">
+              <div className="lifeline-orbit lifeline-orbit-one" aria-hidden="true"></div>
+              <div className="lifeline-orbit lifeline-orbit-two" aria-hidden="true"></div>
 
-            <div className="lifeline-main-icon">
-              <HeartPulse size={88} strokeWidth={1.6} />
+              <div className="lifeline-main-icon">
+                <HeartPulse size={88} strokeWidth={1.6} />
+              </div>
             </div>
 
             <div className="lifeline-panel-caption">
@@ -600,6 +756,7 @@ function Home() {
                 key={feature.link}
                 style={{ "--delay": `${index * 100}ms` }}
                 aria-label={t.featureTitles[index]}
+                {...getRippleProps()}
               >
                 <div className="feature-icon" aria-hidden="true"><Icon size={27} /></div>
                 <h3>{t.featureTitles[index]}</h3>
@@ -626,7 +783,6 @@ function Home() {
 
           <Link to="/emergency" className="emergency-button">
             {t.emergencyButton}
-            <ArrowRight size={18} />
           </Link>
         </div>
       </section>
@@ -640,7 +796,6 @@ function Home() {
 
           <Link to="/register" className="primary-btn">
             {t.nav[5]}
-            <ArrowRight size={18} />
           </Link>
         </section>
       )}

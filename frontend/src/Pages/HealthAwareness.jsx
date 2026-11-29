@@ -1,8 +1,8 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTheme } from "../context/useTheme";
 import {
-  ArrowLeft,
   ArrowRight,
   Activity,
   HeartPulse,
@@ -18,11 +18,17 @@ import {
   Brain,
   Gauge,
   Heart,
-  CheckCircle2
+  CheckCircle2,
+  ExternalLink,
+  X
 } from "lucide-react";
 
 import HeartExplorer from "./HeartExplorer";
 import DashboardSidebar from "../DashboardSidebar";
+import { ViewMoreControl } from "../components/ui";
+import { useProgressiveList } from "../utils/useProgressiveList";
+import { getRippleProps } from "../utils/ripple";
+import { animateStaggeredEntrance } from "../utils/gsapAnimations";
 import "./HealthAwareness.css";
 
 const translations = {
@@ -354,6 +360,40 @@ const translations = {
 function HealthAwareness() {
   const { language } = useTheme();
   const t = translations[language] || translations.English;
+  const [selectedTopic, setSelectedTopic] = useState(null);
+  const [activeFlowStep, setActiveFlowStep] = useState(0);
+
+  const bloodFlowSteps = [
+    {
+      step: "Step 1 · Oxygen-Poor Return",
+      title: "Body to Right Heart",
+      detail: "Deoxygenated blood returns through the vena cava into the right atrium and is pumped by the right ventricle toward the lungs.",
+    },
+    {
+      step: "Step 2 · Gas Exchange",
+      title: "Through the Lungs",
+      detail: "In the pulmonary circulation, carbon dioxide is released and blood absorbs fresh oxygen.",
+    },
+    {
+      step: "Step 3 · Oxygen-Rich Return",
+      title: "Lungs to Left Heart",
+      detail: "Oxygen-rich blood enters the left atrium and moves into the thick-walled left ventricle.",
+    },
+    {
+      step: "Step 4 · Systemic Delivery",
+      title: "Aorta & Coronary Supply",
+      detail: "One-way valves help push oxygenated blood out through the aorta to the entire body and via coronary arteries to the heart muscle itself.",
+    },
+  ];
+
+  useEffect(() => {
+    if (!selectedTopic) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") setSelectedTopic(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedTopic]);
 
   const cards = [
     { icon: HeartPulse, title: t.bp, text: t.bpText },
@@ -362,13 +402,78 @@ function HealthAwareness() {
   ];
 
   const diseases = [
-    { icon: HeartPulse, title: t.coronary, text: t.coronaryText, tag: t.artery },
-    { icon: Activity, title: t.arrhythmia, text: t.arrhythmiaText, tag: t.rhythm },
-    { icon: ShieldCheck, title: t.failure, text: t.failureText, tag: t.function },
-    { icon: Heart, title: t.valve, text: t.valveText, tag: t.valves },
-    { icon: Brain, title: t.stroke, text: t.strokeText, tag: t.brain },
-    { icon: Stethoscope, title: t.cardiomyopathy, text: t.cardiomyopathyText, tag: t.muscle }
+    {
+      icon: HeartPulse,
+      title: t.coronary,
+      text: t.coronaryText,
+      tag: t.artery,
+      guidance: "Gradual plaque buildup in coronary arteries can narrow blood supply to heart muscle. Managing blood pressure, LDL cholesterol, blood sugar, and avoiding tobacco lowers risk.",
+      sourceLabel: "NHLBI / NIH — Coronary Heart Disease",
+      sourceUrl: "https://www.nhlbi.nih.gov/health/coronary-heart-disease",
+    },
+    {
+      icon: Activity,
+      title: t.arrhythmia,
+      text: t.arrhythmiaText,
+      tag: t.rhythm,
+      guidance: "Electrical signaling disruptions can make the heartbeat too fast, too slow, or irregular. Sudden palpitations, dizziness, or fainting warrant timely ECG evaluation.",
+      sourceLabel: "CDC — About Arrhythmia",
+      sourceUrl: "https://www.cdc.gov/heart-disease/about/arrhythmia.html",
+    },
+    {
+      icon: ShieldCheck,
+      title: t.failure,
+      text: t.failureText,
+      tag: t.function,
+      guidance: "Heart failure means the heart cannot pump efficiently enough to meet body demands, often causing shortness of breath, fatigue, or leg swelling.",
+      sourceLabel: "CDC — About Heart Failure",
+      sourceUrl: "https://www.cdc.gov/heart-disease/about/heart-failure.html",
+    },
+    {
+      icon: Heart,
+      title: t.valve,
+      text: t.valveText,
+      tag: t.valves,
+      guidance: "Stiffening (stenosis) or leaking (regurgitation) heart valves strain pumping chambers over time. Regular clinical auscultation and echocardiography help detect issues early.",
+      sourceLabel: "NHLBI / NIH — Heart Valve Diseases",
+      sourceUrl: "https://www.nhlbi.nih.gov/health/heart-valve-diseases",
+    },
+    {
+      icon: Brain,
+      title: t.stroke,
+      text: t.strokeText,
+      tag: t.brain,
+      guidance: "Interrupted cerebral blood flow requires urgent emergency response. Remember FAST warning signs: Face drooping, Arm weakness, Speech difficulty, Time to call emergency services.",
+      sourceLabel: "WHO — Cardiovascular Diseases",
+      sourceUrl: "https://www.who.int/health-topics/cardiovascular-diseases",
+    },
+    {
+      icon: Stethoscope,
+      title: t.cardiomyopathy,
+      text: t.cardiomyopathyText,
+      tag: t.muscle,
+      guidance: "Disease of the heart muscle can impair contraction or relaxation. Family screening and tailored clinical care help protect long-term heart function.",
+      sourceLabel: "NHS — Cardiomyopathy",
+      sourceUrl: "https://www.nhs.uk/conditions/cardiomyopathy/",
+    }
   ];
+
+  const {
+    visibleItems: displayedDiseases,
+    isExpanded: diseasesExpanded,
+    canToggle: canToggleDiseases,
+    remainingCount: remainingDiseases,
+    toggleExpanded: toggleDiseasesExpanded,
+  } = useProgressiveList(diseases, {
+    mobileInitial: 3,
+    desktopInitial: 6,
+    resetKey: language,
+  });
+
+  useEffect(() => {
+    const grid = document.querySelector("#heart-diseases .awareness-grid");
+    return animateStaggeredEntrance(grid, ".awareness-card", { stagger: 0.04, y: 12 });
+  }, [displayedDiseases.length, language]);
 
   const symptoms = [
     { icon: HeartPulse, title: t.chest, text: t.chestText },
@@ -397,20 +502,6 @@ function HealthAwareness() {
       <DashboardSidebar activeKey="/health-awareness" />
 
       <div className="awareness-page-main">
-        <header className="awareness-header">
-          <Link to="/" className="awareness-brand">
-            <span className="awareness-brand-icon">
-              <HeartPulse size={25} />
-            </span>
-            <span>HeartGuard AI</span>
-          </Link>
-
-          <Link to="/" className="awareness-back">
-            <ArrowLeft size={18} />
-            {t.back}
-          </Link>
-        </header>
-
       <main className="awareness-container">
         <section className="awareness-hero">
           <span className="awareness-label">
@@ -442,7 +533,7 @@ function HealthAwareness() {
           </div>
         </section>
 
-        <section className="awareness-section">
+        <section className="awareness-section" id="basics-understanding">
           <div className="awareness-heading">
             <span>{t.basics}</span>
             <h2>{t.understanding}</h2>
@@ -460,6 +551,37 @@ function HealthAwareness() {
           </div>
         </section>
 
+        <section className="awareness-section" id="bloodflow-pathway">
+          <div className="awareness-heading">
+            <span>CIRCULATION CYCLE</span>
+            <h2>How Blood Flows Through Your Heart</h2>
+            <p>
+              Your heart acts as a coordinated four-chamber pump, moving blood through two connected circuits with every beat.
+            </p>
+          </div>
+
+          <div className="bloodflow-steps-grid" role="tablist" aria-label="Circulatory pathway steps">
+            {bloodFlowSteps.map((flow, idx) => {
+              const isCurrent = activeFlowStep === idx;
+              return (
+                <button
+                  key={flow.step}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCurrent}
+                  className={`bloodflow-step-card ${isCurrent ? "is-active" : ""}`}
+                  onClick={() => setActiveFlowStep(idx)}
+                  {...getRippleProps()}
+                >
+                  <span className="bloodflow-step-badge">{flow.step}</span>
+                  <h3>{flow.title}</h3>
+                  <p>{flow.detail}</p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {/* HeartExplorer has its own text and is not translated by this file. */}
         <HeartExplorer />
 
@@ -471,15 +593,39 @@ function HealthAwareness() {
           </div>
 
           <div className="awareness-grid">
-            {diseases.map(({ icon: Icon, title, text, tag }) => (
-              <article className="awareness-card disease-card" key={title}>
-                <Icon />
-                <h3>{title}</h3>
-                <p>{text}</p>
-                <span className="disease-tag">{tag}</span>
-              </article>
-            ))}
+            {displayedDiseases.map((topic) => {
+              const Icon = topic.icon;
+              return (
+                <button
+                  type="button"
+                  className="awareness-card disease-card is-interactive"
+                  key={topic.title}
+                  onClick={() => setSelectedTopic(topic)}
+                  aria-label={`Learn more about ${topic.title}`}
+                  {...getRippleProps()}
+                >
+                  <Icon aria-hidden="true" />
+                  <h3>{topic.title}</h3>
+                  <p>{topic.text}</p>
+                  <div className="disease-card-footer">
+                    <span className="disease-tag">{topic.tag}</span>
+                    <span className="disease-learn-cue">
+                      <span>Read guide</span>
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
+
+          <ViewMoreControl
+            canToggle={canToggleDiseases}
+            isExpanded={diseasesExpanded}
+            remainingCount={remainingDiseases}
+            onToggle={toggleDiseasesExpanded}
+            itemLabel="topics"
+          />
         </section>
 
         <section className="awareness-section symptoms-section">
@@ -609,6 +755,58 @@ function HealthAwareness() {
           </div>
         </section>
       </main>
+
+      {selectedTopic && (
+        <div
+          className="awareness-topic-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="awareness-modal-title"
+          onClick={() => setSelectedTopic(null)}
+        >
+          <div
+            className="awareness-topic-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="awareness-modal-head">
+              <span className="disease-tag">{selectedTopic.tag}</span>
+              <button
+                type="button"
+                className="awareness-modal-close"
+                onClick={() => setSelectedTopic(null)}
+                aria-label="Close topic details"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <h3 id="awareness-modal-title">{selectedTopic.title}</h3>
+            <p className="awareness-modal-summary">{selectedTopic.text}</p>
+            <p className="awareness-modal-guidance">{selectedTopic.guidance}</p>
+
+            <div className="awareness-modal-actions">
+              <a
+                href={selectedTopic.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="awareness-source-link"
+              >
+                <span>{selectedTopic.sourceLabel}</span>
+                <ExternalLink size={15} aria-hidden="true" />
+              </a>
+
+              <Link
+                to="/assessment"
+                className="awareness-modal-cta"
+                onClick={() => setSelectedTopic(null)}
+              >
+                <span>{t.check}</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
         <footer className="awareness-footer">
           <div className="awareness-footer-brand">

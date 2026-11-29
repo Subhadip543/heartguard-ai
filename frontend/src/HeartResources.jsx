@@ -1,8 +1,12 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTheme } from "./context/useTheme";
 import DashboardSidebar from "./DashboardSidebar";
+import { ViewMoreControl } from "./components/ui";
+import { useProgressiveList } from "./utils/useProgressiveList";
+import { getRippleProps } from "./utils/ripple";
+import { animateStaggeredEntrance } from "./utils/gsapAnimations";
 
 import {
   HeartPulse,
@@ -14,7 +18,6 @@ import {
   Search,
   MapPin,
   Navigation,
-  ArrowLeft,
   PackageSearch,
   ShieldCheck,
   Clock,
@@ -373,6 +376,23 @@ function HeartResources() {
     return matchesCategory && matchesSearch && matchesState && matchesCity;
   });
 
+  const {
+    visibleItems: displayedResources,
+    isExpanded: resourcesExpanded,
+    canToggle: canToggleResources,
+    remainingCount: remainingResources,
+    toggleExpanded: toggleResourcesExpanded,
+  } = useProgressiveList(filteredResources, {
+    mobileInitial: 3,
+    desktopInitial: 6,
+    resetKey: `${activeCategory}|${search}|${selectedState}|${selectedCity}`,
+  });
+
+  useEffect(() => {
+    const grid = document.querySelector(".resources-list-grid");
+    return animateStaggeredEntrance(grid, ".resource-list-card", { stagger: 0.04, y: 12 });
+  }, [displayedResources.length, activeCategory, search, selectedState, selectedCity]);
+
   const handleStateChange = (event) => {
     setSelectedState(event.target.value);
     setSelectedCity("All Cities");
@@ -400,27 +420,7 @@ function HeartResources() {
       <DashboardSidebar activeKey="/heart-resources" />
 
       <div className="resources-page-main">
-        {/* Navigation */}
-        <nav className="resources-navbar">
-        <Link to="/" className="resources-logo">
-          <span className="resources-logo-icon">
-            <HeartPulse size={25} />
-          </span>
-          <span>HeartGuard AI</span>
-        </Link>
-
-        <div className="resources-nav-links">
-          <Link to="/">{t.home}</Link>
-          <Link to="/emergency">{t.emergency}</Link>
-        </div>
-
-        <Link to="/dashboard" className="resources-back-btn">
-          <ArrowLeft size={17} />
-          {t.dashboard}
-        </Link>
-      </nav>
-
-      {/* Hero */}
+        {/* Hero */}
       <section className="resources-hero">
         <div className="resources-hero-content">
           <span className="resources-eyebrow">
@@ -490,14 +490,16 @@ function HeartResources() {
                 className={`resource-category-card ${
                   activeCategory === category.id ? "active" : ""
                 }`}
-                onClick={() => setActiveCategory(category.id)}
+                onClick={() => {
+                  setActiveCategory(category.id);
+                }}
+                {...getRippleProps()}
               >
                 <span className="resource-category-icon">
-                  <Icon size={25} />
+                  <Icon size={18} />
                 </span>
 
                 <strong>{t[category.key]}</strong>
-                <span className="category-arrow">→</span>
               </button>
             );
           })}
@@ -522,14 +524,18 @@ function HeartResources() {
               type="text"
               placeholder={t.searchPlaceholder}
               value={search}
-              onChange={event => setSearch(event.target.value)}
+              onChange={event => {
+                setSearch(event.target.value);
+              }}
             />
 
             {search && (
               <button
                 type="button"
                 aria-label={t.clearSearch}
-                onClick={() => setSearch("")}
+                onClick={() => {
+                  setSearch("");
+                }}
               >
                 <X size={17} />
               </button>
@@ -553,7 +559,9 @@ function HeartResources() {
 
               <select
                 value={selectedCity}
-                onChange={event => setSelectedCity(event.target.value)}
+                onChange={event => {
+                  setSelectedCity(event.target.value);
+                }}
               >
                 <option value="All Cities">{t.allCities}</option>
                 {cities.filter(city => city !== "All Cities").map(city => (
@@ -582,56 +590,66 @@ function HeartResources() {
         </div>
 
         {filteredResources.length > 0 ? (
-          <div className="resources-list-grid">
-            {filteredResources.map(resource => {
-              const Icon = getCategoryIcon(resource.category);
+          <>
+            <div className="resources-list-grid">
+              {displayedResources.map(resource => {
+                const Icon = getCategoryIcon(resource.category);
 
-              return (
-                <article className="resource-list-card" key={resource.id}>
-                  <div className="resource-card-top">
-                    <span className="resource-card-icon">
-                      <Icon size={27} />
-                    </span>
+                return (
+                  <article className="resource-list-card" key={resource.id}>
+                    <div className="resource-card-top">
+                      <span className="resource-card-icon">
+                        <Icon size={20} />
+                      </span>
 
-                    <span className="resource-status">
-                      {t.demoListing}
-                    </span>
-                  </div>
-
-                  <h3>{resource.displayName}</h3>
-
-                  <p className="resource-provider">
-                    {resource.displayProvider}
-                  </p>
-
-                  <div className="resource-card-details">
-                    <div>
-                      <MapPin size={16} />
-                      {resource.city}, {resource.state}
+                      <span className="resource-status">
+                        {t.demoListing}
+                      </span>
                     </div>
 
-                    <div>
-                      <Clock size={16} />
-                      {t.demoRecord}
+                    <h3>{resource.displayName}</h3>
+
+                    <p className="resource-provider">
+                      {resource.displayProvider}
+                    </p>
+
+                    <div className="resource-card-details">
+                      <div>
+                        <MapPin size={14} />
+                        {resource.city}, {resource.state}
+                      </div>
+
+                      <div className="resource-demo-time">
+                        <Clock size={14} />
+                        {t.demoRecord}
+                      </div>
                     </div>
-                  </div>
 
-                  <p className="resource-description">
-                    {resource.displayDescription}
-                  </p>
+                    <p className="resource-description">
+                      {resource.displayDescription}
+                    </p>
 
-                  <button
-                    type="button"
-                    className="resource-view-btn"
-                    onClick={() => setSelectedResource(resource)}
-                  >
-                    {t.viewDetails}
-                    <span>→</span>
-                  </button>
-                </article>
-              );
-            })}
-          </div>
+                    <button
+                      type="button"
+                      className="resource-view-btn"
+                      onClick={() => setSelectedResource(resource)}
+                      {...getRippleProps()}
+                    >
+                      {t.viewDetails}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+
+            <ViewMoreControl
+              canToggle={canToggleResources}
+              isExpanded={resourcesExpanded}
+              remainingCount={remainingResources}
+              onToggle={toggleResourcesExpanded}
+              itemLabel="resources"
+            />
+          </>
         ) : (
           <div className="resources-empty">
             <PackageSearch size={48} />

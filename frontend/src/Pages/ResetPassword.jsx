@@ -1,21 +1,14 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  LockKeyhole,
-  CheckCircle2,
-  HeartPulse,
-  ArrowRight,
-  ShieldAlert,
-  ShieldCheck,
-  Eye,
-  EyeOff,
-  Loader2,
-} from "lucide-react";
-
-import "./ForgotPassword.css";
+import { LockKeyhole, Eye, EyeOff, ArrowRight } from "lucide-react";
+import { Alert, Button, Input } from "../components/ui";
+import BackendAuthBanner from "../components/BackendAuthBanner";
+import { confirmPasswordReset } from "../api/cvdClient";
+import { useBackendHealth } from "../context/useBackendHealth";
+import AuthLayout from "./AuthLayout";
 
 function ResetPassword() {
+  const { isChecking, isConnecting, isUnavailable } = useBackendHealth();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") || "";
 
@@ -48,249 +41,145 @@ function ResetPassword() {
     setError("");
 
     try {
-      const response = await fetch("/api/v1/auth/reset-password", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          token: token.trim(),
-          new_password: newPassword,
-        }),
+      await confirmPasswordReset({
+        token: token.trim(),
+        newPassword,
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Unable to reset password.");
-      }
 
       setSuccess(true);
     } catch (err) {
-      setError(err.message || "Failed to reset password. Please check your backend.");
+      setError(err?.message || "Failed to reset password. Please check your backend.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="forgot-page">
-      <div className="forgot-background-shape forgot-shape-one" />
-      <div className="forgot-background-shape forgot-shape-two" />
-
-      <div className="forgot-container">
-        {/* Brand section */}
-        <div className="forgot-brand">
-          <Link to="/" className="forgot-brand-logo">
-            <div className="forgot-logo-icon">
-              <HeartPulse size={25} />
-            </div>
-
-            <span>HeartGuard AI</span>
-          </Link>
-
-          <div className="forgot-brand-content">
-            <div className="forgot-brand-badge">
-              <ShieldCheck size={15} />
-              Account Security
-            </div>
-
-            <h1>
-              Set your new
-              <span> secure password.</span>
-            </h1>
-
-            <p>
-              Choose a strong, unique password with at least 8 characters
-              to ensure your HeartGuard AI health records remain protected.
-            </p>
-
-            <div className="forgot-security-points">
-              <div>
-                <ShieldCheck size={19} />
-                <span>Argon2 cryptographic protection</span>
-              </div>
-
-              <div>
-                <LockKeyhole size={19} />
-                <span>Single-use token verification</span>
-              </div>
-            </div>
+    <AuthLayout
+      panelTitle="Set your new"
+      panelAccent="secure password."
+      panelDescription="Choose a strong password with at least 8 characters to protect your HeartGuard AI records."
+      highlights={[
+        "Argon2 cryptographic password hashing",
+        "Single-use reset token verification",
+      ]}
+      backTo="/login"
+      backLabel="Back to Login"
+    >
+      {!success ? (
+        <>
+          <div className="hg-auth-header">
+            <h2>Reset Password</h2>
+            <p>Enter your new password below to update your account.</p>
           </div>
 
-          <div className="forgot-brand-footer">
-            HeartGuard AI · Healthcare support platform
-          </div>
-        </div>
+          {!token.trim() && (
+            <div style={{ marginBottom: "16px" }}>
+              <Alert variant="error">
+                No reset token detected in the URL. Please use the link sent to your email.
+              </Alert>
+            </div>
+          )}
 
-        {/* Form section */}
-        <div className="forgot-form-section">
-          <Link to="/login" className="forgot-back-link">
-            <ArrowLeft size={17} />
-            Back to Login
-          </Link>
+          <form className="hg-auth-form" onSubmit={handleSubmit} noValidate>
+            <div className="hg-auth-password-wrap">
+              <Input
+                id="new-password"
+                label="New Password"
+                type={showPassword ? "text" : "password"}
+                placeholder="At least 8 characters"
+                value={newPassword}
+                onChange={(event) => {
+                  setNewPassword(event.target.value);
+                  setError("");
+                }}
+                prefixIcon={<LockKeyhole size={16} />}
+                disabled={loading || !token.trim()}
+                autoComplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                className="hg-auth-toggle-pw"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+              </button>
+            </div>
 
-          <div className="forgot-form-content">
-            {!success ? (
-              <>
-                <div className="forgot-main-icon">
-                  <LockKeyhole size={29} />
-                </div>
+            <Input
+              id="confirm-password"
+              label="Confirm New Password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Repeat your new password"
+              value={confirmPassword}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value);
+                setError("");
+              }}
+              prefixIcon={<LockKeyhole size={16} />}
+              disabled={loading || !token.trim()}
+              autoComplete="new-password"
+              required
+            />
 
-                <span className="forgot-eyebrow">NEW CREDENTIALS</span>
+            <BackendAuthBanner isSubmitting={loading} onRetry={() => setError("")} />
 
-                <h2>Reset Password</h2>
-
-                <p className="forgot-description">
-                  Enter your new password below to update your account.
-                </p>
-
-                {!token.trim() && (
-                  <div
-                    style={{
-                      padding: "12px 14px",
-                      marginBottom: "18px",
-                      borderRadius: "10px",
-                      background: "rgba(220, 85, 85, 0.1)",
-                      border: "1px solid var(--danger, #dc5555)",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "10px",
-                      color: "var(--danger, #dc5555)",
-                      fontSize: "12px",
-                      fontWeight: "600",
-                    }}
-                  >
-                    <ShieldAlert size={18} />
-                    <span>No reset token detected in the URL. Please use the link sent to your email.</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleSubmit} noValidate>
-                  <label htmlFor="new-password">New Password</label>
-                  <div className={`forgot-input-wrapper ${error ? "has-error" : ""}`}>
-                    <LockKeyhole size={19} />
-                    <input
-                      id="new-password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="At least 8 characters"
-                      value={newPassword}
-                      onChange={(event) => {
-                        setNewPassword(event.target.value);
-                        setError("");
-                      }}
-                      disabled={loading || !token.trim()}
-                      autoComplete="new-password"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        color: "var(--text-muted)",
-                        padding: 0,
-                        display: "flex",
-                      }}
-                      tabIndex={-1}
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-
-                  <label htmlFor="confirm-password" style={{ marginTop: "16px" }}>
-                    Confirm New Password
-                  </label>
-                  <div className={`forgot-input-wrapper ${error ? "has-error" : ""}`}>
-                    <LockKeyhole size={19} />
-                    <input
-                      id="confirm-password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Repeat your new password"
-                      value={confirmPassword}
-                      onChange={(event) => {
-                        setConfirmPassword(event.target.value);
-                        setError("");
-                      }}
-                      disabled={loading || !token.trim()}
-                      autoComplete="new-password"
-                      required
-                    />
-                  </div>
-
-                  {error && <p className="forgot-error">{error}</p>}
-
-                  <button
-                    type="submit"
-                    className="forgot-submit-button"
-                    disabled={loading || !token.trim()}
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 size={18} className="animate-spin" />
-                        Updating Password...
-                      </>
-                    ) : (
-                      <>
-                        Update Password
-                        <ArrowRight size={18} />
-                      </>
-                    )}
-                  </button>
-                </form>
-
-                {!token.trim() && (
-                  <div style={{ marginTop: "18px", textAlign: "center" }}>
-                    <Link
-                      to="/forgot-password"
-                      style={{
-                        color: "var(--forgot-primary)",
-                        fontSize: "13px",
-                        fontWeight: "600",
-                        textDecoration: "none",
-                      }}
-                    >
-                      Request a new password reset link
-                    </Link>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="forgot-success">
-                <div className="forgot-success-icon">
-                  <CheckCircle2 size={42} />
-                </div>
-
-                <span className="forgot-eyebrow">SUCCESS</span>
-
-                <h2>Password Reset!</h2>
-
-                <p>
-                  Your account password has been updated securely. You can now log in
-                  with your new credentials.
-                </p>
-
-                <Link
-                  to="/login"
-                  className="forgot-submit-button"
-                  style={{ textDecoration: "none", marginTop: "24px" }}
-                >
-                  Proceed to Login
-                  <ArrowRight size={18} />
-                </Link>
-              </div>
+            {error && !isUnavailable && !(loading && (isChecking || isConnecting)) && (
+              <Alert variant="error">
+                {error}
+              </Alert>
             )}
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              loading={loading}
+              disabled={loading || !token.trim()}
+              rightIcon={<ArrowRight size={16} aria-hidden="true" />}
+            >
+              {loading ? "Updating Password..." : "Update Password"}
+            </Button>
+          </form>
+
+          {!token.trim() && (
+            <div className="hg-auth-footer-links">
+              <Link to="/forgot-password">Request a new password reset link</Link>
+            </div>
+          )}
+        </>
+      ) : (
+        <div>
+          <div className="hg-auth-header">
+            <h2>Password Reset</h2>
+            <p>
+              Your account password has been updated securely. You can now log in
+              with your new credentials.
+            </p>
           </div>
 
-          <div className="forgot-form-footer">
-            <p>Need help? Contact the HeartGuard AI support team.</p>
-            <span>© 2026 HeartGuard AI. All rights reserved.</span>
+          <Alert variant="success">
+            Password updated successfully.
+          </Alert>
+
+          <div style={{ marginTop: "20px" }}>
+            <Button
+              as={Link}
+              to="/login"
+              variant="primary"
+              size="lg"
+              fullWidth
+              rightIcon={<ArrowRight size={16} aria-hidden="true" />}
+            >
+              Proceed to Login
+            </Button>
           </div>
         </div>
-      </div>
-    </main>
+      )}
+    </AuthLayout>
   );
 }
 
