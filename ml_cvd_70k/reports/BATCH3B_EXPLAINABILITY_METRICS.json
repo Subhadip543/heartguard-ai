@@ -1,0 +1,110 @@
+{
+  "batch": "Batch 3B: Model Explainability & Interpretation",
+  "model": "HistGradientBoostingClassifier (Champion)",
+  "sample_sizes": {
+    "validation_samples_explained": 10500,
+    "training_samples_reference": 49000,
+    "test_partition": "Strictly quarantined - Never loaded, constructed, or evaluated"
+  },
+  "explainability_methods": {
+    "permutation_importance": {
+      "evaluation_split": "Validation partition (N = 10,500)",
+      "n_repeats": 10,
+      "scoring_metrics": [
+        "roc_auc (drop in discrimination)",
+        "neg_brier_score (reported as Brier Score Increase, measuring prediction error deterioration)"
+      ],
+      "protocol": "Validation-set permutation importance (NOT out-of-fold, NOT test set)",
+      "correlation_limitation": "Independent permutation breaks natural feature correlations. Importance reflects model structural dependence under this permutation procedure rather than clinical dominance."
+    },
+    "shap_analysis": {
+      "explainer": "shap.TreeExplainer",
+      "attribution_space": "Log-odds margin space",
+      "additivity_verified": true,
+      "max_diff_raw_margin": 8.43769498715119e-15,
+      "max_diff_probability": 1.7763568394002505e-15,
+      "base_value_log_odds": 0.008570266713566919,
+      "base_value_probability": 0.5021425535642889
+    },
+    "partial_dependence": {
+      "features_evaluated": [
+        "age",
+        "cholesterol"
+      ],
+      "categorical_features": [
+        "cholesterol (evaluated strictly on discrete categories [1, 2, 3])"
+      ],
+      "sample_size": 2000,
+      "methodological_caveat": "PDP represents marginal model response holding other features fixed, NOT causal or clinical intervention simulations. Collinear and mathematically coupled features (ap_hi, ap_lo, map, bmi, pulse_pressure, weight) are excluded to prevent evaluation of physiologically implausible synthetic data. Even after excluding coupled features, age and cholesterol may still correlate with other features; PDP can evaluate combinations that are uncommon in the observed population."
+    }
+  },
+  "top_features_by_roc_auc_drop": [
+    {
+      "rank": 1,
+      "feature": "ap_hi",
+      "roc_auc_decrease_mean": 0.14985,
+      "roc_auc_decrease_std": 0.0054,
+      "brier_score_increase_mean": 0.06288,
+      "mean_abs_shap": 0.74832
+    },
+    {
+      "rank": 2,
+      "feature": "age",
+      "roc_auc_decrease_mean": 0.03663,
+      "roc_auc_decrease_std": 0.00155,
+      "brier_score_increase_mean": 0.01398,
+      "mean_abs_shap": 0.29325
+    },
+    {
+      "rank": 3,
+      "feature": "cholesterol",
+      "roc_auc_decrease_mean": 0.03231,
+      "roc_auc_decrease_std": 0.00228,
+      "brier_score_increase_mean": 0.01531,
+      "mean_abs_shap": 0.21766
+    },
+    {
+      "rank": 4,
+      "feature": "map",
+      "roc_auc_decrease_mean": 0.00655,
+      "roc_auc_decrease_std": 0.00097,
+      "brier_score_increase_mean": 0.00287,
+      "mean_abs_shap": 0.13982
+    },
+    {
+      "rank": 5,
+      "feature": "bmi",
+      "roc_auc_decrease_mean": 0.00364,
+      "roc_auc_decrease_std": 0.0005,
+      "brier_score_increase_mean": 0.00153,
+      "mean_abs_shap": 0.07954
+    }
+  ],
+  "deterministic_cases_selected": [
+    {
+      "case": "true_positive",
+      "original_index": 31462,
+      "true_label": 1,
+      "predicted_prob": 0.92506
+    },
+    {
+      "case": "true_negative",
+      "original_index": 19918,
+      "true_label": 0,
+      "predicted_prob": 0.02337
+    },
+    {
+      "case": "false_positive",
+      "original_index": 25150,
+      "true_label": 0,
+      "predicted_prob": 0.92753
+    },
+    {
+      "case": "false_negative",
+      "original_index": 17857,
+      "true_label": 1,
+      "predicted_prob": 0.03563
+    }
+  ],
+  "clinical_and_causal_disclaimer": "Model explainability analyses describe statistical associations within the trained HistGradientBoosting tree ensemble on the Kaggle Cardiovascular Disease dataset. Attribution values and partial dependence plots do NOT represent biological causation, mechanistic physiological effects, or clinical diagnostic determinations."
+}

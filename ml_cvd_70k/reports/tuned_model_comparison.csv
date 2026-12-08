@@ -1,0 +1,6 @@
+Model,Val Accuracy,Val Recall,Val Precision,Val F1,Val ROC-AUC,Val Balanced Accuracy,Train ROC-AUC,Train-Val AUC Gap,Artifact Size (MB)
+Original Logistic Regression (Baseline),0.7187,0.6665,0.7439,0.7031,0.7865,0.7186,0.7899,0.0033,0.0
+Improved Logistic Regression (OneHot L2 C=0.1),0.7177,0.6648,0.7432,0.7018,0.7871,0.7177,0.7903,0.0032,0.0
+Original Random Forest (Baseline),0.7031,0.6914,0.7078,0.6995,0.7661,0.7031,1.0,0.2339,187.83
+"Improved Random Forest (Constrained Depth 14, Leaf 10)",0.7246,0.6853,0.7434,0.7132,0.7946,0.7245,0.8421,0.0475,28.76
+HistGradientBoosting (Best Candidate),0.7297,0.688,0.7504,0.7178,0.7972,0.7297,0.8097,0.0125,0.39

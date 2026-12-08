@@ -1,0 +1,2000 @@
+{
+  "batch": "Batch 3C: Robustness and Generalization Analysis",
+  "model": "HistGradientBoostingClassifier (Champion)",
+  "sample_sizes": {
+    "validation_records_evaluated": 10500,
+    "training_records_reference": 49000,
+    "test_partition": "Strictly isolated - While test row indices exist in split metadata, test records were excluded from feature engineering, model evaluation, and robustness analysis, and their feature and target data were not materialized by the train-validation loader."
+  },
+  "evaluation_protocol": {
+    "execution_timestamp": "2026-11-24 18:31:37 IST",
+    "decision_threshold": 0.5,
+    "bootstrap_replicates": 1000,
+    "random_seed": 42,
+    "confidence_level": 0.95
+  },
+  "subgroup_analysis": {
+    "overall": {
+      "category": "Overall",
+      "subgroup_name": "All Validation Records",
+      "description": "Entire untouched validation cohort (reference benchmark)",
+      "metrics": {
+        "n_samples": 10500,
+        "n_pos": 5247,
+        "n_neg": 5253,
+        "prevalence": 0.49971,
+        "accuracy": 0.72971,
+        "balanced_accuracy": 0.72969,
+        "precision": 0.75036,
+        "recall": 0.68801,
+        "specificity": 0.77137,
+        "f1_score": 0.71784,
+        "roc_auc": 0.79721,
+        "confusion_matrix": [
+          [
+            4052,
+            1201
+          ],
+          [
+            1637,
+            3610
+          ]
+        ],
+        "tp": 3610,
+        "tn": 4052,
+        "fp": 1201,
+        "fn": 1637
+      },
+      "confidence_intervals_95": {
+        "accuracy": {
+          "ci_lower": 0.72086,
+          "ci_upper": 0.73762
+        },
+        "balanced_accuracy": {
+          "ci_lower": 0.72076,
+          "ci_upper": 0.73779
+        },
+        "precision": {
+          "ci_lower": 0.73746,
+          "ci_upper": 0.76173
+        },
+        "recall": {
+          "ci_lower": 0.67573,
+          "ci_upper": 0.69922
+        },
+        "specificity": {
+          "ci_lower": 0.76035,
+          "ci_upper": 0.78217
+        },
+        "f1_score": {
+          "ci_lower": 0.70735,
+          "ci_upper": 0.727
+        },
+        "roc_auc": {
+          "ci_lower": 0.78935,
+          "ci_upper": 0.80463
+        }
+      }
+    },
+    "gender_1": {
+      "category": "Gender",
+      "subgroup_name": "Gender 1 (Female Coding)",
+      "description": "Records with gender=1 (female demographic coding in Kaggle CVD)",
+      "metrics": {
+        "n_samples": 6782,
+        "n_pos": 3346,
+        "n_neg": 3436,
+        "prevalence": 0.49336,
+        "accuracy": 0.72574,
+        "balanced_accuracy": 0.72522,
+        "precision": 0.73937,
+        "recall": 0.68589,
+        "specificity": 0.76455,
+        "f1_score": 0.71163,
+        "roc_auc": 0.79385,
+        "confusion_matrix": [
+          [
+            2627,
+            809
+          ],
+          [
+            1051,
+            2295
+          ]
+        ],
+        "tp": 2295,
+        "tn": 2627,
+        "fp": 809,
+        "fn": 1051
+      },
+      "confidence_intervals_95": {
+        "accuracy": {
+          "ci_lower": 0.71483,
+          "ci_upper": 0.73607
+        },
+        "balanced_accuracy": {
+          "ci_lower": 0.71428,
+          "ci_upper": 0.7353
+        },
+        "precision": {
+          "ci_lower": 0.7243,
+          "ci_upper": 0.75511
+        },
+        "recall": {
+          "ci_lower": 0.67062,
+          "ci_upper": 0.70073
+        },
+        "specificity": {
+          "ci_lower": 0.75101,
+          "ci_upper": 0.77826
+        },
+        "f1_score": {
+          "ci_lower": 0.69922,
+          "ci_upper": 0.72357
+        },
+        "roc_auc": {
+          "ci_lower": 0.78346,
+          "ci_upper": 0.80381
+        }
+      }
+    },
+    "gender_2": {
+      "category": "Gender",
+      "subgroup_name": "Gender 2 (Male Coding)",
+      "description": "Records with gender=2 (male demographic coding in Kaggle CVD)",
+      "metrics": {
+        "n_samples": 3718,
+        "n_pos": 1901,
+        "n_neg": 1817,
+        "prevalence": 0.5113,
+        "accuracy": 0.73696,
+        "balanced_accuracy": 0.738,
+        "precision": 0.77036,
+        "recall": 0.69174,
+        "specificity": 0.78426,
+        "f1_score": 0.72894,
+        "roc_auc": 0.80298,
+        "confusion_matrix": [
+          [
+            1425,
+            392
+          ],
+          [
+            586,
+            1315
+          ]
+        ],
+        "tp": 1315,
+        "tn": 1425,
+        "fp": 392,
+        "fn": 586
+      },
+      "confidence_intervals_95": {
+        "accuracy": {
+          "ci_lower": 0.72351,
+          "ci_upper": 0.75095
+        },
+        "balanced_accuracy": {
+          "ci_lower": 0.72473,
+          "ci_upper": 0.75181
+        },
+        "precision": {
+          "ci_lower": 0.75045,
+          "ci_upper": 0.78977
+        },
+        "recall": {
+          "ci_lower": 0.66999,
+          "ci_upper": 0.71135
+        },
+        "specificity": {
+          "ci_lower": 0.76581,
+          "ci_upper": 0.80254
+        },
+        "f1_score": {
+          "ci_lower": 0.71241,
+          "ci_upper": 0.74439
+        },
+        "roc_auc": {
+          "ci_lower": 0.78888,
+          "ci_upper": 0.81705
+        }
+      }
+    },
+    "age_lt_45": {
+      "category": "Age Group",
+      "subgroup_name": "Age <45",
+      "description": "Records with age in interval <45 years",
+      "metrics": {
+        "n_samples": 1576,
+        "n_pos": 483,
+        "n_neg": 1093,
+        "prevalence": 0.30647,
+        "accuracy": 0.82424,
+        "balanced_accuracy": 0.74618,
+        "precision": 0.82188,
+        "recall": 0.54451,
+        "specificity": 0.94785,
+        "f1_score": 0.65504,
+        "roc_auc": 0.83522,
+        "confusion_matrix": [
+          [
+            1036,
+            57
+          ],
+          [
+            220,
+            263
+          ]
+        ],
+        "tp": 263,
+        "tn": 1036,
+        "fp": 57,
+        "fn": 220
+      },
+      "confidence_intervals_95": {
+        "accuracy": {
+          "ci_lower": 0.80393,
+          "ci_upper": 0.84264
+        },
+        "balanced_accuracy": {
+          "ci_lower": 0.72163,
+          "ci_upper": 0.76916
+        },
+        "precision": {
+          "ci_lower": 0.78006,
+          "ci_upper": 0.86599
+        },
+        "recall": {
+          "ci_lower": 0.49698,
+          "ci_upper": 0.59035
+        },
+        "specificity": {
+          "ci_lower": 0.93438,
+          "ci_upper": 0.96168
+        },
+        "f1_score": {
+          "ci_lower": 0.61477,
+          "ci_upper": 0.69221
+        },
+        "roc_auc": {
+          "ci_lower": 0.81105,
+          "ci_upper": 0.86019
+        }
+      }
+    },
+    "age_45_to_49": {
+      "category": "Age Group",
+      "subgroup_name": "Age 45-49",
+      "description": "Records with age in interval 45-49 years",
+      "metrics": {
+        "n_samples": 1786,
+        "n_pos": 794,
+        "n_neg": 992,
+        "prevalence": 0.44457,
+        "accuracy": 0.74972,
+        "balanced_accuracy": 0.73309,
+        "precision": 0.79965,
+        "recall": 0.58312,
+        "specificity": 0.88306,
+        "f1_score": 0.67444,
+        "roc_auc": 0.78538,
+        "confusion_matrix": [
+          [
+            876,
+            116
+          ],
+          [
+            331,
+            463
+          ]
+        ],
+        "tp": 463,
+        "tn": 876,
+        "fp": 116,
+        "fn": 331
+      },
+      "confidence_intervals_95": {
+        "accuracy": {
+          "ci_lower": 0.73011,
+          "ci_upper": 0.76988
+        },
+        "balanced_accuracy": {
+          "ci_lower": 0.71438,
+          "ci_upper": 0.75379
+        },
+        "precision": {
+          "ci_lower": 0.76373,
+          "ci_upper": 0.83193
+        },
+        "recall": {
+          "ci_lower": 0.55019,
+          "ci_upper": 0.61765
+        },
+        "specificity": {
+          "ci_lower": 0.8613,
+          "ci_upper": 0.9034
+        },
+        "f1_score": {
+          "ci_lower": 0.64675,
+          "ci_upper": 0.70306
+        },
+        "roc_auc": {
+          "ci_lower": 0.76425,
+          "ci_upper": 0.80635
+        }
+      }
+    },
+    "age_50_to_54": {
+      "category": "Age Group",
+      "subgroup_name": "Age 50-54",
+      "description": "Records with age in interval 50-54 years",
+      "metrics": {
+        "n_samples": 2432,
+        "n_pos": 1113,
+        "n_neg": 1319,
+        "prevalence": 0.45765,
+        "accuracy": 0.72738,
+        "balanced_accuracy": 0.71717,
+        "precision": 0.75626,
+        "recall": 0.59659,
+        "specificity": 0.83776,
+        "f1_score": 0.667,
+        "roc_auc": 0.78241,
+        "confusion_matrix": [
+          [
+            1105,
+            214
+          ],
+          [
+            449,
+            664
+          ]
+        ],
+        "tp": 664,
+        "tn": 1105,
+        "fp": 214,
+        "fn": 449
+      },
+      "confidence_intervals_95": {
+        "accuracy": {
+          "ci_lower": 0.71093,
+          "ci_upper": 0.74508
+        },
+        "balanced_accuracy": {
+          "ci_lower": 0.70101,
+          "ci_upper": 0.73411
+        },
+        "precision": {
+          "ci_lower": 0.72813,
+          "ci_upper": 0.78205
+        },
+        "recall": {
+          "ci_lower": 0.56886,
+          "ci_upper": 0.62649
+        },
+        "specificity": {
+          "ci_lower": 0.81818,
+          "ci_upper": 0.85714
+        },
+        "f1_score": {
+          "ci_lower": 0.64339,
+          "ci_upper": 0.69065
+        },
+        "roc_auc": {
+          "ci_lower": 0.7649,
+          "ci_upper": 0.80035
+        }
+      }
+    },
+    "age_55_to_59": {
+      "category": "Age Group",
+      "subgroup_name": "Age 55-59",
+      "description": "Records with age in interval 55-59 years",
+      "metrics": {
+        "n_samples": 2789,
+        "n_pos": 1568,
+        "n_neg": 1221,
+        "prevalence": 0.56221,
+        "accuracy": 0.68483,
+        "balanced_accuracy": 0.68563,
+        "precision": 0.73907,
+        "recall": 0.67921,
+        "specificity": 0.69206,
+        "f1_score": 0.70788,
+        "roc_auc": 0.7404,
+        "confusion_matrix": [
+          [
+            845,
+            376
+          ],
+          [
+            503,
+            1065
+          ]
+        ],
+        "tp": 1065,
+        "tn": 845,
+        "fp": 376,
+        "fn": 503
+      },
+      "confidence_intervals_95": {
+        "accuracy": {
+          "ci_lower": 0.66869,
+          "ci_upper": 0.70169
+        },
+        "balanced_accuracy": {
+          "ci_lower": 0.66956,
+          "ci_upper": 0.70238
+        },
+        "precision": {
+          "ci_lower": 0.71872,
+          "ci_upper": 0.76055
+        },
+        "recall": {
+          "ci_lower": 0.65735,
+          "ci_upper": 0.70119
+        },
+        "specificity": {
+          "ci_lower": 0.66855,
+          "ci_upper": 0.7182
+        },
+        "f1_score": {
+          "ci_lower": 0.69007,
+          "ci_upper": 0.72491
+        },
+        "roc_auc": {
+          "ci_lower": 0.72149,
+          "ci_upper": 0.75729
+        }
+      }
+    },
+    "age_60_plus": {
+      "category": "Age Group",
+      "subgroup_name": "Age 60+",
+      "description": "Records with age in interval 60+ years",
+      "metrics": {
+        "n_samples": 1917,
+        "n_pos": 1289,
+        "n_neg": 628,
+        "prevalence": 0.6724,
+        "accuracy": 0.70162,
+        "balanced_accuracy": 0.5993,
+        "precision": 0.72505,
+        "recall": 0.89604,
+        "specificity": 0.30255,
+        "f1_score": 0.80153,
+        "roc_auc": 0.71402,
+        "confusion_matrix": [
+          [
+            190,
+            438
+          ],
+          [
+            134,
+            1155
+          ]
+        ],
+        "tp": 1155,
+        "tn": 190,
+        "fp": 438,
+        "fn": 134
+      },
+      "confidence_intervals_95": {
+        "accuracy": {
+          "ci_lower": 0.68126,
+          "ci_upper": 0.72092
+        },
+        "balanced_accuracy": {
+          "ci_lower": 0.58026,
+          "ci_upper": 0.61823
+        },
+        "precision": {
+          "ci_lower": 0.70291,
+          "ci_upper": 0.74609
+        },
+        "recall": {
+          "ci_lower": 0.8795,
+          "ci_upper": 0.91248
+        },
+        "specificity": {
+          "ci_lower": 0.26879,
+          "ci_upper": 0.33496
+        },
+        "f1_score": {
+          "ci_lower": 0.78501,
+          "ci_upper": 0.81635
+        },
+        "roc_auc": {
+          "ci_lower": 0.68869,
+          "ci_upper": 0.7385
+        }
+      }
+    },
+    "gender_roc_auc_difference": {
+      "observed_auc_gender_1": 0.79385,
+      "observed_auc_gender_2": 0.80298,
+      "observed_difference": 0.00912,
+      "ci_lower": -0.00915,
+      "ci_upper": 0.02715,
+      "n_bootstraps_requested": 1000,
+      "n_valid_bootstraps": 1000,
+      "interpretation": "The observed difference in ROC-AUC [Gender 2 - Gender 1] is +0.00912 with 95% bootstrap confidence interval [-0.00915, +0.02715] across 1000 valid replicates. Because this interval includes zero, the observed difference is not statistically distinguishable from zero at alpha = 0.05 under this resampling procedure. This finding reflects observational data characteristics and does not establish demographic equivalence, algorithmic fairness, or clinical parity."
+    }
+  },
+  "performance_stability": {
+    "age_range_<45": {
+      "dimension": "Age Range",
+      "segment_name": "Age <45",
+      "sample_size": 1576,
+      "prevalence": 0.30647,
+      "roc_auc": 0.83522,
+      "balanced_accuracy": 0.74618,
+      "recall": 0.54451,
+      "precision": 0.82188,
+      "specificity": 0.94785,
+      "f1_score": 0.65504,
+      "accuracy": 0.82424
+    },
+    "age_range_45-49": {
+      "dimension": "Age Range",
+      "segment_name": "Age 45-49",
+      "sample_size": 1786,
+      "prevalence": 0.44457,
+      "roc_auc": 0.78538,
+      "balanced_accuracy": 0.73309,
+      "recall": 0.58312,
+      "precision": 0.79965,
+      "specificity": 0.88306,
+      "f1_score": 0.67444,
+      "accuracy": 0.74972
+    },
+    "age_range_50-54": {
+      "dimension": "Age Range",
+      "segment_name": "Age 50-54",
+      "sample_size": 2432,
+      "prevalence": 0.45765,
+      "roc_auc": 0.78241,
+      "balanced_accuracy": 0.71717,
+      "recall": 0.59659,
+      "precision": 0.75626,
+      "specificity": 0.83776,
+      "f1_score": 0.667,
+      "accuracy": 0.72738
+    },
+    "age_range_55-59": {
+      "dimension": "Age Range",
+      "segment_name": "Age 55-59",
+      "sample_size": 2789,
+      "prevalence": 0.56221,
+      "roc_auc": 0.7404,
+      "balanced_accuracy": 0.68563,
+      "recall": 0.67921,
+      "precision": 0.73907,
+      "specificity": 0.69206,
+      "f1_score": 0.70788,
+      "accuracy": 0.68483
+    },
+    "age_range_60+": {
+      "dimension": "Age Range",
+      "segment_name": "Age 60+",
+      "sample_size": 1917,
+      "prevalence": 0.6724,
+      "roc_auc": 0.71402,
+      "balanced_accuracy": 0.5993,
+      "recall": 0.89604,
+      "precision": 0.72505,
+      "specificity": 0.30255,
+      "f1_score": 0.80153,
+      "accuracy": 0.70162
+    },
+    "gender_1": {
+      "dimension": "Gender",
+      "segment_name": "Gender 1 (Female Coding)",
+      "sample_size": 6782,
+      "prevalence": 0.49336,
+      "roc_auc": 0.79385,
+      "balanced_accuracy": 0.72522,
+      "recall": 0.68589,
+      "precision": 0.73937,
+      "specificity": 0.76455,
+      "f1_score": 0.71163,
+      "accuracy": 0.72574
+    },
+    "gender_2": {
+      "dimension": "Gender",
+      "segment_name": "Gender 2 (Male Coding)",
+      "sample_size": 3718,
+      "prevalence": 0.5113,
+      "roc_auc": 0.80298,
+      "balanced_accuracy": 0.738,
+      "recall": 0.69174,
+      "precision": 0.77036,
+      "specificity": 0.78426,
+      "f1_score": 0.72894,
+      "accuracy": 0.73696
+    },
+    "cholesterol_1": {
+      "dimension": "Cholesterol",
+      "segment_name": "Cholesterol 1 (Normal)",
+      "sample_size": 7927,
+      "prevalence": 0.43926,
+      "roc_auc": 0.78691,
+      "balanced_accuracy": 0.71312,
+      "recall": 0.59362,
+      "precision": 0.73533,
+      "specificity": 0.83262,
+      "f1_score": 0.65692,
+      "accuracy": 0.72764
+    },
+    "cholesterol_2": {
+      "dimension": "Cholesterol",
+      "segment_name": "Cholesterol 2 (Above Normal)",
+      "sample_size": 1368,
+      "prevalence": 0.61477,
+      "roc_auc": 0.7683,
+      "balanced_accuracy": 0.68541,
+      "recall": 0.75981,
+      "precision": 0.75711,
+      "specificity": 0.61101,
+      "f1_score": 0.75846,
+      "accuracy": 0.70249
+    },
+    "cholesterol_3": {
+      "dimension": "Cholesterol",
+      "segment_name": "Cholesterol 3 (Well Above)",
+      "sample_size": 1205,
+      "prevalence": 0.7668,
+      "roc_auc": 0.63035,
+      "balanced_accuracy": 0.54078,
+      "recall": 0.97835,
+      "precision": 0.78201,
+      "specificity": 0.1032,
+      "f1_score": 0.86923,
+      "accuracy": 0.77427
+    },
+    "glucose_1": {
+      "dimension": "Glucose",
+      "segment_name": "Glucose 1 (Normal)",
+      "sample_size": 8941,
+      "prevalence": 0.47981,
+      "roc_auc": 0.80153,
+      "balanced_accuracy": 0.73311,
+      "recall": 0.66317,
+      "precision": 0.75645,
+      "specificity": 0.80305,
+      "f1_score": 0.70674,
+      "accuracy": 0.73594
+    },
+    "glucose_2": {
+      "dimension": "Glucose",
+      "segment_name": "Glucose 2 (Above Normal)",
+      "sample_size": 797,
+      "prevalence": 0.60226,
+      "roc_auc": 0.75938,
+      "balanced_accuracy": 0.69317,
+      "recall": 0.73333,
+      "precision": 0.7619,
+      "specificity": 0.653,
+      "f1_score": 0.74735,
+      "accuracy": 0.70138
+    },
+    "glucose_3": {
+      "dimension": "Glucose",
+      "segment_name": "Glucose 3 (Well Above)",
+      "sample_size": 762,
+      "prevalence": 0.62598,
+      "roc_auc": 0.69785,
+      "balanced_accuracy": 0.6259,
+      "recall": 0.86583,
+      "precision": 0.70238,
+      "specificity": 0.38596,
+      "f1_score": 0.77559,
+      "accuracy": 0.68635
+    }
+  },
+  "sbp_missingness_comparison": {
+    "case_1_ap_hi_alone_unupdated": {
+      "experiment_name": "Missing: ap_hi alone (derived un-updated)",
+      "feature_or_group": "ap_hi",
+      "perturbation_type": "single_feature_nan_unupdated",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.09572,
+      "mean_abs_prob_change": 0.10941,
+      "median_abs_prob_change": 0.02224,
+      "max_abs_prob_change": 0.69468,
+      "prediction_flips_count": 1993,
+      "prediction_flip_rate": 0.18981,
+      "flips_0_to_1": 59,
+      "flips_1_to_0": 1934
+    },
+    "case_2_ap_hi_consistent_derived_nans": {
+      "experiment_name": "Missing: ap_hi with consistent derived NaNs",
+      "feature_or_group": "ap_hi_derived_nan",
+      "perturbation_type": "consistent_derived_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.09342,
+      "mean_abs_prob_change": 0.1302,
+      "median_abs_prob_change": 0.05861,
+      "max_abs_prob_change": 0.77571,
+      "prediction_flips_count": 2265,
+      "prediction_flip_rate": 0.21571,
+      "flips_0_to_1": 172,
+      "flips_1_to_0": 2093
+    },
+    "case_3_complete_bp_group_nans": {
+      "experiment_name": "Missing: complete blood pressure group",
+      "feature_or_group": "blood_pressure_group",
+      "perturbation_type": "grouped_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.09331,
+      "mean_abs_prob_change": 0.13082,
+      "median_abs_prob_change": 0.05949,
+      "max_abs_prob_change": 0.78287,
+      "prediction_flips_count": 2271,
+      "prediction_flip_rate": 0.21629,
+      "flips_0_to_1": 174,
+      "flips_1_to_0": 2097
+    },
+    "case_4_ap_hi_median_recomputed_derived": {
+      "experiment_name": "Imputation: ap_hi=120 mmHg (consistent derived)",
+      "feature_or_group": "ap_hi_imputed_median",
+      "perturbation_type": "recomputed_derived_imputation",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.0983,
+      "mean_abs_prob_change": 0.11806,
+      "median_abs_prob_change": 0.03046,
+      "max_abs_prob_change": 0.77571,
+      "prediction_flips_count": 2126,
+      "prediction_flip_rate": 0.20248,
+      "flips_0_to_1": 85,
+      "flips_1_to_0": 2041
+    },
+    "imputer_behavior_explanation": "In Case 1, setting ap_hi to NaN causes SimpleImputer to replace it with the training median (120.0 mmHg), while pulse_pressure and map retain their values calculated from the original systolic measurement. This represents a feature-consistency issue where the feature vector contains mutually inconsistent measurements, rather than conventional train/test data leakage. Because pulse_pressure and map still reflect the original systolic measurement, the model retains access to systolic information. In Case 2, setting ap_hi, pulse_pressure, and map to NaN causes SimpleImputer to independently replace each with its training median (120.0, 40.0, 93.33 mmHg), suppressing the systolic signal across all blood-pressure features. In Case 3, ap_lo is also set to NaN (imputed to 80.0 mmHg), producing blood pressure inputs mutually consistent at population medians (120/80 mmHg, PP=40, MAP=93.33). The numerical similarity between Case 2 and Case 3 reflects the model's response to joint missingness under this setup, and does not establish the general predictive importance or irrelevance of diastolic pressure. In Case 4, replacing ap_hi with the training median (120.0 mmHg) and recomputing derived features represents a fixed-value synthetic imputation experiment rather than a universally normal clinical baseline."
+  },
+  "missingness_sensitivity": [
+    {
+      "experiment_name": "Missing: age",
+      "feature_or_group": "age",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.0107,
+      "mean_abs_prob_change": 0.05922,
+      "median_abs_prob_change": 0.03872,
+      "max_abs_prob_change": 0.40992,
+      "prediction_flips_count": 858,
+      "prediction_flip_rate": 0.08171,
+      "flips_0_to_1": 64,
+      "flips_1_to_0": 794
+    },
+    {
+      "experiment_name": "Missing: gender",
+      "feature_or_group": "gender",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.00143,
+      "mean_abs_prob_change": 0.00277,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.08911,
+      "prediction_flips_count": 75,
+      "prediction_flip_rate": 0.00714,
+      "flips_0_to_1": 71,
+      "flips_1_to_0": 4
+    },
+    {
+      "experiment_name": "Missing: height",
+      "feature_or_group": "height",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.0021,
+      "mean_abs_prob_change": 0.00506,
+      "median_abs_prob_change": 0.00096,
+      "max_abs_prob_change": 0.11809,
+      "prediction_flips_count": 76,
+      "prediction_flip_rate": 0.00724,
+      "flips_0_to_1": 59,
+      "flips_1_to_0": 17
+    },
+    {
+      "experiment_name": "Missing: weight",
+      "feature_or_group": "weight",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.00231,
+      "mean_abs_prob_change": 0.01045,
+      "median_abs_prob_change": 0.00472,
+      "max_abs_prob_change": 0.15792,
+      "prediction_flips_count": 150,
+      "prediction_flip_rate": 0.01429,
+      "flips_0_to_1": 21,
+      "flips_1_to_0": 129
+    },
+    {
+      "experiment_name": "Missing: ap_hi",
+      "feature_or_group": "ap_hi",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.09572,
+      "mean_abs_prob_change": 0.10941,
+      "median_abs_prob_change": 0.02224,
+      "max_abs_prob_change": 0.69468,
+      "prediction_flips_count": 1993,
+      "prediction_flip_rate": 0.18981,
+      "flips_0_to_1": 59,
+      "flips_1_to_0": 1934
+    },
+    {
+      "experiment_name": "Missing: ap_lo",
+      "feature_or_group": "ap_lo",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 3e-05,
+      "mean_abs_prob_change": 0.00091,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.13948,
+      "prediction_flips_count": 7,
+      "prediction_flip_rate": 0.00067,
+      "flips_0_to_1": 2,
+      "flips_1_to_0": 5
+    },
+    {
+      "experiment_name": "Missing: cholesterol",
+      "feature_or_group": "cholesterol",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.02523,
+      "mean_abs_prob_change": 0.02535,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.58335,
+      "prediction_flips_count": 472,
+      "prediction_flip_rate": 0.04495,
+      "flips_0_to_1": 1,
+      "flips_1_to_0": 471
+    },
+    {
+      "experiment_name": "Missing: gluc",
+      "feature_or_group": "gluc",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.0042,
+      "mean_abs_prob_change": 0.00525,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.21026,
+      "prediction_flips_count": 56,
+      "prediction_flip_rate": 0.00533,
+      "flips_0_to_1": 52,
+      "flips_1_to_0": 4
+    },
+    {
+      "experiment_name": "Missing: smoke",
+      "feature_or_group": "smoke",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.00219,
+      "mean_abs_prob_change": 0.0022,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.19043,
+      "prediction_flips_count": 42,
+      "prediction_flip_rate": 0.004,
+      "flips_0_to_1": 42,
+      "flips_1_to_0": 0
+    },
+    {
+      "experiment_name": "Missing: alco",
+      "feature_or_group": "alco",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.00159,
+      "mean_abs_prob_change": 0.00167,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.13615,
+      "prediction_flips_count": 30,
+      "prediction_flip_rate": 0.00286,
+      "flips_0_to_1": 30,
+      "flips_1_to_0": 0
+    },
+    {
+      "experiment_name": "Missing: active",
+      "feature_or_group": "active",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.00604,
+      "mean_abs_prob_change": 0.00615,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.14281,
+      "prediction_flips_count": 143,
+      "prediction_flip_rate": 0.01362,
+      "flips_0_to_1": 0,
+      "flips_1_to_0": 143
+    },
+    {
+      "experiment_name": "Missing: bmi",
+      "feature_or_group": "bmi",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.00264,
+      "mean_abs_prob_change": 0.01552,
+      "median_abs_prob_change": 0.00533,
+      "max_abs_prob_change": 0.23869,
+      "prediction_flips_count": 274,
+      "prediction_flip_rate": 0.0261,
+      "flips_0_to_1": 94,
+      "flips_1_to_0": 180
+    },
+    {
+      "experiment_name": "Missing: pulse_pressure",
+      "feature_or_group": "pulse_pressure",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.00035,
+      "mean_abs_prob_change": 0.00341,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.08035,
+      "prediction_flips_count": 100,
+      "prediction_flip_rate": 0.00952,
+      "flips_0_to_1": 100,
+      "flips_1_to_0": 0
+    },
+    {
+      "experiment_name": "Missing: map",
+      "feature_or_group": "map",
+      "perturbation_type": "single_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.00011,
+      "mean_abs_prob_change": 0.02528,
+      "median_abs_prob_change": 0.01219,
+      "max_abs_prob_change": 0.28089,
+      "prediction_flips_count": 270,
+      "prediction_flip_rate": 0.02571,
+      "flips_0_to_1": 119,
+      "flips_1_to_0": 151
+    },
+    {
+      "experiment_name": "Missing All Blood Pressure",
+      "feature_or_group": "blood_pressure_group",
+      "perturbation_type": "grouped_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.09331,
+      "mean_abs_prob_change": 0.13082,
+      "median_abs_prob_change": 0.05949,
+      "max_abs_prob_change": 0.78287,
+      "prediction_flips_count": 2271,
+      "prediction_flip_rate": 0.21629,
+      "flips_0_to_1": 174,
+      "flips_1_to_0": 2097
+    },
+    {
+      "experiment_name": "Missing All Anthropometrics",
+      "feature_or_group": "anthropometric_group",
+      "perturbation_type": "grouped_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.00041,
+      "mean_abs_prob_change": 0.0253,
+      "median_abs_prob_change": 0.01239,
+      "max_abs_prob_change": 0.2967,
+      "prediction_flips_count": 356,
+      "prediction_flip_rate": 0.0339,
+      "flips_0_to_1": 141,
+      "flips_1_to_0": 215
+    },
+    {
+      "experiment_name": "Missing All Lifestyle Flags",
+      "feature_or_group": "lifestyle_group",
+      "perturbation_type": "grouped_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.00212,
+      "mean_abs_prob_change": 0.00936,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.19881,
+      "prediction_flips_count": 203,
+      "prediction_flip_rate": 0.01933,
+      "flips_0_to_1": 64,
+      "flips_1_to_0": 139
+    },
+    {
+      "experiment_name": "Missing All Lab Measurements",
+      "feature_or_group": "lab_group",
+      "perturbation_type": "grouped_feature_nan",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.02435,
+      "mean_abs_prob_change": 0.02642,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.58335,
+      "prediction_flips_count": 473,
+      "prediction_flip_rate": 0.04505,
+      "flips_0_to_1": 4,
+      "flips_1_to_0": 469
+    }
+  ],
+  "measurement_perturbations": [
+    {
+      "experiment_name": "ap_hi = 90 mmHg (1st percentile, derived recomputed)",
+      "feature_or_group": "ap_hi",
+      "perturbation_type": "percentile_replacement",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.21007,
+      "mean_abs_prob_change": 0.21031,
+      "median_abs_prob_change": 0.14115,
+      "max_abs_prob_change": 0.82092,
+      "prediction_flips_count": 3535,
+      "prediction_flip_rate": 0.33667,
+      "flips_0_to_1": 0,
+      "flips_1_to_0": 3535
+    },
+    {
+      "experiment_name": "ap_hi = 110 mmHg (5th percentile, derived recomputed)",
+      "feature_or_group": "ap_hi",
+      "perturbation_type": "percentile_replacement",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.15668,
+      "mean_abs_prob_change": 0.16078,
+      "median_abs_prob_change": 0.08232,
+      "max_abs_prob_change": 0.805,
+      "prediction_flips_count": 2990,
+      "prediction_flip_rate": 0.28476,
+      "flips_0_to_1": 8,
+      "flips_1_to_0": 2982
+    },
+    {
+      "experiment_name": "ap_hi = 160 mmHg (95th percentile, derived recomputed)",
+      "feature_or_group": "ap_hi",
+      "perturbation_type": "percentile_replacement",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.3479,
+      "mean_abs_prob_change": 0.34861,
+      "median_abs_prob_change": 0.38671,
+      "max_abs_prob_change": 0.82433,
+      "prediction_flips_count": 5679,
+      "prediction_flip_rate": 0.54086,
+      "flips_0_to_1": 5679,
+      "flips_1_to_0": 0
+    },
+    {
+      "experiment_name": "ap_hi = 180 mmHg (99th percentile, derived recomputed)",
+      "feature_or_group": "ap_hi",
+      "perturbation_type": "percentile_replacement",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.34537,
+      "mean_abs_prob_change": 0.34621,
+      "median_abs_prob_change": 0.37979,
+      "max_abs_prob_change": 0.81597,
+      "prediction_flips_count": 5688,
+      "prediction_flip_rate": 0.54171,
+      "flips_0_to_1": 5688,
+      "flips_1_to_0": 0
+    },
+    {
+      "experiment_name": "age = 40.0 years (5th percentile)",
+      "feature_or_group": "age",
+      "perturbation_type": "percentile_replacement",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.12902,
+      "mean_abs_prob_change": 0.13378,
+      "median_abs_prob_change": 0.11259,
+      "max_abs_prob_change": 0.59843,
+      "prediction_flips_count": 1316,
+      "prediction_flip_rate": 0.12533,
+      "flips_0_to_1": 2,
+      "flips_1_to_0": 1314
+    },
+    {
+      "experiment_name": "age = 64.0 years (95th percentile)",
+      "feature_or_group": "age",
+      "perturbation_type": "percentile_replacement",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.15175,
+      "mean_abs_prob_change": 0.15456,
+      "median_abs_prob_change": 0.13867,
+      "max_abs_prob_change": 0.57353,
+      "prediction_flips_count": 4203,
+      "prediction_flip_rate": 0.40029,
+      "flips_0_to_1": 4202,
+      "flips_1_to_0": 1
+    },
+    {
+      "experiment_name": "weight = 55.0 kg (5th percentile, derived recomputed)",
+      "feature_or_group": "weight",
+      "perturbation_type": "percentile_replacement",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.04209,
+      "mean_abs_prob_change": 0.04934,
+      "median_abs_prob_change": 0.03584,
+      "max_abs_prob_change": 0.38308,
+      "prediction_flips_count": 631,
+      "prediction_flip_rate": 0.0601,
+      "flips_0_to_1": 37,
+      "flips_1_to_0": 594
+    },
+    {
+      "experiment_name": "weight = 100.0 kg (95th percentile, derived recomputed)",
+      "feature_or_group": "weight",
+      "perturbation_type": "percentile_replacement",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.05776,
+      "mean_abs_prob_change": 0.06183,
+      "median_abs_prob_change": 0.04471,
+      "max_abs_prob_change": 0.40137,
+      "prediction_flips_count": 1256,
+      "prediction_flip_rate": 0.11962,
+      "flips_0_to_1": 1238,
+      "flips_1_to_0": 18
+    },
+    {
+      "experiment_name": "SBP +10 mmHg (Shift Up, derived recomputed)",
+      "feature_or_group": "ap_hi",
+      "perturbation_type": "additive_shift",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.09998,
+      "mean_abs_prob_change": 0.10112,
+      "median_abs_prob_change": 0.07263,
+      "max_abs_prob_change": 0.56317,
+      "prediction_flips_count": 1520,
+      "prediction_flip_rate": 0.14476,
+      "flips_0_to_1": 1520,
+      "flips_1_to_0": 0
+    },
+    {
+      "experiment_name": "SBP -10 mmHg (Shift Down, derived recomputed)",
+      "feature_or_group": "ap_hi",
+      "perturbation_type": "additive_shift",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.07986,
+      "mean_abs_prob_change": 0.08068,
+      "median_abs_prob_change": 0.05847,
+      "max_abs_prob_change": 0.51077,
+      "prediction_flips_count": 1172,
+      "prediction_flip_rate": 0.11162,
+      "flips_0_to_1": 0,
+      "flips_1_to_0": 1172
+    },
+    {
+      "experiment_name": "Age +5.0 Years (Shift Up)",
+      "feature_or_group": "age",
+      "perturbation_type": "additive_shift",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.05565,
+      "mean_abs_prob_change": 0.05921,
+      "median_abs_prob_change": 0.04532,
+      "max_abs_prob_change": 0.33366,
+      "prediction_flips_count": 1267,
+      "prediction_flip_rate": 0.12067,
+      "flips_0_to_1": 1250,
+      "flips_1_to_0": 17
+    },
+    {
+      "experiment_name": "Age -5.0 Years (Shift Down)",
+      "feature_or_group": "age",
+      "perturbation_type": "additive_shift",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.04574,
+      "mean_abs_prob_change": 0.05189,
+      "median_abs_prob_change": 0.03876,
+      "max_abs_prob_change": 0.27771,
+      "prediction_flips_count": 781,
+      "prediction_flip_rate": 0.07438,
+      "flips_0_to_1": 42,
+      "flips_1_to_0": 739
+    },
+    {
+      "experiment_name": "Weight +10.0 kg (Shift Up, derived recomputed)",
+      "feature_or_group": "weight",
+      "perturbation_type": "additive_shift",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.02192,
+      "mean_abs_prob_change": 0.02497,
+      "median_abs_prob_change": 0.01621,
+      "max_abs_prob_change": 0.27425,
+      "prediction_flips_count": 382,
+      "prediction_flip_rate": 0.03638,
+      "flips_0_to_1": 374,
+      "flips_1_to_0": 8
+    },
+    {
+      "experiment_name": "Weight -10.0 kg (Shift Down, derived recomputed)",
+      "feature_or_group": "weight",
+      "perturbation_type": "additive_shift",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.02902,
+      "mean_abs_prob_change": 0.03249,
+      "median_abs_prob_change": 0.02198,
+      "max_abs_prob_change": 0.28666,
+      "prediction_flips_count": 411,
+      "prediction_flip_rate": 0.03914,
+      "flips_0_to_1": 11,
+      "flips_1_to_0": 400
+    },
+    {
+      "experiment_name": "Cholesterol forced to 1 (Normal)",
+      "feature_or_group": "cholesterol",
+      "perturbation_type": "categorical_override",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.02523,
+      "mean_abs_prob_change": 0.02535,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.58335,
+      "prediction_flips_count": 472,
+      "prediction_flip_rate": 0.04495,
+      "flips_0_to_1": 1,
+      "flips_1_to_0": 471
+    },
+    {
+      "experiment_name": "Cholesterol forced to 3 (Well Above)",
+      "feature_or_group": "cholesterol",
+      "perturbation_type": "categorical_override",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.21867,
+      "mean_abs_prob_change": 0.21877,
+      "median_abs_prob_change": 0.25275,
+      "max_abs_prob_change": 0.57172,
+      "prediction_flips_count": 4739,
+      "prediction_flip_rate": 0.45133,
+      "flips_0_to_1": 4739,
+      "flips_1_to_0": 0
+    },
+    {
+      "experiment_name": "Glucose forced to 1 (Normal)",
+      "feature_or_group": "gluc",
+      "perturbation_type": "categorical_override",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.0042,
+      "mean_abs_prob_change": 0.00525,
+      "median_abs_prob_change": 0.0,
+      "max_abs_prob_change": 0.21026,
+      "prediction_flips_count": 56,
+      "prediction_flip_rate": 0.00533,
+      "flips_0_to_1": 52,
+      "flips_1_to_0": 4
+    },
+    {
+      "experiment_name": "Glucose forced to 3 (Well Above)",
+      "feature_or_group": "gluc",
+      "perturbation_type": "categorical_override",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.00927,
+      "mean_abs_prob_change": 0.0205,
+      "median_abs_prob_change": 0.00824,
+      "max_abs_prob_change": 0.22094,
+      "prediction_flips_count": 112,
+      "prediction_flip_rate": 0.01067,
+      "flips_0_to_1": 15,
+      "flips_1_to_0": 97
+    },
+    {
+      "experiment_name": "Invert Activity Status (0 <-> 1)",
+      "feature_or_group": "active",
+      "perturbation_type": "binary_toggle",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.01725,
+      "mean_abs_prob_change": 0.02999,
+      "median_abs_prob_change": 0.02466,
+      "max_abs_prob_change": 0.14422,
+      "prediction_flips_count": 656,
+      "prediction_flip_rate": 0.06248,
+      "flips_0_to_1": 513,
+      "flips_1_to_0": 143
+    },
+    {
+      "experiment_name": "Invert Smoking Status (0 <-> 1)",
+      "feature_or_group": "smoke",
+      "perturbation_type": "binary_toggle",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.02336,
+      "mean_abs_prob_change": 0.02791,
+      "median_abs_prob_change": 0.01779,
+      "max_abs_prob_change": 0.20611,
+      "prediction_flips_count": 489,
+      "prediction_flip_rate": 0.04657,
+      "flips_0_to_1": 42,
+      "flips_1_to_0": 447
+    },
+    {
+      "experiment_name": "Invert Alcohol Status (0 <-> 1)",
+      "feature_or_group": "alco",
+      "perturbation_type": "binary_toggle",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.02601,
+      "mean_abs_prob_change": 0.03041,
+      "median_abs_prob_change": 0.02767,
+      "max_abs_prob_change": 0.13615,
+      "prediction_flips_count": 482,
+      "prediction_flip_rate": 0.0459,
+      "flips_0_to_1": 37,
+      "flips_1_to_0": 445
+    },
+    {
+      "experiment_name": "Inverted Blood Pressure (SBP <-> DBP, derived recomputed)",
+      "feature_or_group": "blood_pressure_inversion",
+      "perturbation_type": "stress_test_inverted_bp_recomputed",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.10804,
+      "mean_abs_prob_change": 0.13302,
+      "median_abs_prob_change": 0.04599,
+      "max_abs_prob_change": 0.7427,
+      "prediction_flips_count": 2475,
+      "prediction_flip_rate": 0.23571,
+      "flips_0_to_1": 109,
+      "flips_1_to_0": 2366
+    },
+    {
+      "experiment_name": "Inverted BP via clean_measurements() [Invalidated to NaN]",
+      "feature_or_group": "blood_pressure_preprocessing_path",
+      "perturbation_type": "stress_test_clean_measurements_path",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": -0.09331,
+      "mean_abs_prob_change": 0.13082,
+      "median_abs_prob_change": 0.05949,
+      "max_abs_prob_change": 0.78287,
+      "prediction_flips_count": 2271,
+      "prediction_flip_rate": 0.21629,
+      "flips_0_to_1": 174,
+      "flips_1_to_0": 2097
+    },
+    {
+      "experiment_name": "Extreme SBP Input (ap_hi = 300 mmHg, derived recomputed)",
+      "feature_or_group": "ap_hi",
+      "perturbation_type": "stress_test_extreme_value",
+      "n_evaluated": 10500,
+      "mean_prob_shift_signed": 0.34275,
+      "mean_abs_prob_change": 0.34679,
+      "median_abs_prob_change": 0.38065,
+      "max_abs_prob_change": 0.8118,
+      "prediction_flips_count": 5688,
+      "prediction_flip_rate": 0.54171,
+      "flips_0_to_1": 5688,
+      "flips_1_to_0": 0
+    }
+  ],
+  "error_analysis": {
+    "error_proportions": {
+      "n_validation_records": 10500,
+      "quadrant_counts": {
+        "true_positive": 3610,
+        "true_negative": 4052,
+        "false_positive": 1201,
+        "false_negative": 1637
+      },
+      "total_correct": 7662,
+      "total_errors": 2838,
+      "overall_error_rate": 0.27029,
+      "overall_accuracy": 0.72971,
+      "false_positive_rate_among_negatives": 0.22863,
+      "false_negative_rate_among_positives": 0.31199,
+      "false_positive_share_of_errors": 0.42319,
+      "false_negative_share_of_errors": 0.57681
+    },
+    "feature_profiles": {
+      "age": {
+        "true_negative": {
+          "mean": 50.193,
+          "std": 6.294,
+          "median": 50.271,
+          "p25": 44.45,
+          "p75": 55.422
+        },
+        "false_positive": {
+          "mean": 56.91,
+          "std": 5.891,
+          "median": 57.979,
+          "p25": 53.632,
+          "p75": 61.769
+        },
+        "false_negative": {
+          "mean": 52.41,
+          "std": 5.907,
+          "median": 53.363,
+          "p25": 48.194,
+          "p75": 57.361
+        },
+        "true_positive": {
+          "mean": 55.936,
+          "std": 6.376,
+          "median": 57.366,
+          "p25": 51.758,
+          "p75": 61.491
+        }
+      },
+      "gender": {
+        "true_negative": {
+          "mean": 1.352,
+          "std": 0.477,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 2.0
+        },
+        "false_positive": {
+          "mean": 1.326,
+          "std": 0.469,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 2.0
+        },
+        "false_negative": {
+          "mean": 1.358,
+          "std": 0.479,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 2.0
+        },
+        "true_positive": {
+          "mean": 1.364,
+          "std": 0.481,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 2.0
+        }
+      },
+      "height": {
+        "true_negative": {
+          "mean": 164.564,
+          "std": 7.7,
+          "median": 165.0,
+          "p25": 159.0,
+          "p75": 170.0
+        },
+        "false_positive": {
+          "mean": 163.585,
+          "std": 7.78,
+          "median": 164.0,
+          "p25": 158.0,
+          "p75": 169.0
+        },
+        "false_negative": {
+          "mean": 165.359,
+          "std": 7.784,
+          "median": 165.0,
+          "p25": 160.0,
+          "p75": 170.0
+        },
+        "true_positive": {
+          "mean": 164.005,
+          "std": 8.142,
+          "median": 164.0,
+          "p25": 158.0,
+          "p75": 169.0
+        }
+      },
+      "weight": {
+        "true_negative": {
+          "mean": 69.561,
+          "std": 11.964,
+          "median": 68.0,
+          "p25": 62.0,
+          "p75": 76.0
+        },
+        "false_positive": {
+          "mean": 77.72,
+          "std": 15.045,
+          "median": 76.0,
+          "p25": 67.0,
+          "p75": 86.0
+        },
+        "false_negative": {
+          "mean": 72.436,
+          "std": 12.923,
+          "median": 70.0,
+          "p25": 64.0,
+          "p75": 80.0
+        },
+        "true_positive": {
+          "mean": 78.641,
+          "std": 15.387,
+          "median": 77.0,
+          "p25": 68.0,
+          "p75": 87.75
+        }
+      },
+      "ap_hi": {
+        "true_negative": {
+          "mean": 115.469,
+          "std": 8.49,
+          "median": 120.0,
+          "p25": 110.0,
+          "p75": 120.0
+        },
+        "false_positive": {
+          "mean": 133.653,
+          "std": 13.892,
+          "median": 130.0,
+          "p25": 120.0,
+          "p75": 140.0
+        },
+        "false_negative": {
+          "mean": 118.297,
+          "std": 7.034,
+          "median": 120.0,
+          "p25": 120.0,
+          "p75": 120.0
+        },
+        "true_positive": {
+          "mean": 140.798,
+          "std": 15.846,
+          "median": 140.0,
+          "p25": 130.0,
+          "p75": 150.0
+        }
+      },
+      "ap_lo": {
+        "true_negative": {
+          "mean": 76.205,
+          "std": 6.893,
+          "median": 80.0,
+          "p25": 70.0,
+          "p75": 80.0
+        },
+        "false_positive": {
+          "mean": 85.003,
+          "std": 8.415,
+          "median": 80.0,
+          "p25": 80.0,
+          "p75": 90.0
+        },
+        "false_negative": {
+          "mean": 77.474,
+          "std": 6.265,
+          "median": 80.0,
+          "p25": 75.0,
+          "p75": 80.0
+        },
+        "true_positive": {
+          "mean": 87.68,
+          "std": 9.084,
+          "median": 90.0,
+          "p25": 80.0,
+          "p75": 90.0
+        }
+      },
+      "cholesterol": {
+        "true_negative": {
+          "mean": 1.094,
+          "std": 0.315,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        },
+        "false_positive": {
+          "mean": 1.59,
+          "std": 0.813,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 2.0
+        },
+        "false_negative": {
+          "mean": 1.148,
+          "std": 0.388,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        },
+        "true_positive": {
+          "mean": 1.678,
+          "std": 0.848,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 3.0
+        }
+      },
+      "gluc": {
+        "true_negative": {
+          "mean": 1.105,
+          "std": 0.385,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        },
+        "false_positive": {
+          "mean": 1.383,
+          "std": 0.726,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        },
+        "false_negative": {
+          "mean": 1.156,
+          "std": 0.458,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        },
+        "true_positive": {
+          "mean": 1.326,
+          "std": 0.67,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        }
+      },
+      "smoke": {
+        "true_negative": {
+          "mean": 0.104,
+          "std": 0.305,
+          "median": 0.0,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "false_positive": {
+          "mean": 0.066,
+          "std": 0.248,
+          "median": 0.0,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "false_negative": {
+          "mean": 0.079,
+          "std": 0.269,
+          "median": 0.0,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "true_positive": {
+          "mean": 0.084,
+          "std": 0.277,
+          "median": 0.0,
+          "p25": 0.0,
+          "p75": 0.0
+        }
+      },
+      "alco": {
+        "true_negative": {
+          "mean": 0.058,
+          "std": 0.233,
+          "median": 0.0,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "false_positive": {
+          "mean": 0.042,
+          "std": 0.2,
+          "median": 0.0,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "false_negative": {
+          "mean": 0.044,
+          "std": 0.205,
+          "median": 0.0,
+          "p25": 0.0,
+          "p75": 0.0
+        },
+        "true_positive": {
+          "mean": 0.055,
+          "std": 0.228,
+          "median": 0.0,
+          "p25": 0.0,
+          "p75": 0.0
+        }
+      },
+      "active": {
+        "true_negative": {
+          "mean": 0.836,
+          "std": 0.37,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        },
+        "false_positive": {
+          "mean": 0.762,
+          "std": 0.426,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        },
+        "false_negative": {
+          "mean": 0.812,
+          "std": 0.39,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        },
+        "true_positive": {
+          "mean": 0.769,
+          "std": 0.421,
+          "median": 1.0,
+          "p25": 1.0,
+          "p75": 1.0
+        }
+      },
+      "bmi": {
+        "true_negative": {
+          "mean": 25.68,
+          "std": 4.097,
+          "median": 24.977,
+          "p25": 23.055,
+          "p75": 27.718
+        },
+        "false_positive": {
+          "mean": 29.075,
+          "std": 5.517,
+          "median": 28.197,
+          "p25": 24.911,
+          "p75": 31.975
+        },
+        "false_negative": {
+          "mean": 26.496,
+          "std": 4.453,
+          "median": 25.594,
+          "p25": 23.458,
+          "p75": 28.733
+        },
+        "true_positive": {
+          "mean": 29.299,
+          "std": 5.828,
+          "median": 28.306,
+          "p25": 25.104,
+          "p75": 32.444
+        }
+      },
+      "pulse_pressure": {
+        "true_negative": {
+          "mean": 39.259,
+          "std": 6.778,
+          "median": 40.0,
+          "p25": 40.0,
+          "p75": 40.0
+        },
+        "false_positive": {
+          "mean": 48.651,
+          "std": 11.108,
+          "median": 50.0,
+          "p25": 40.0,
+          "p75": 50.0
+        },
+        "false_negative": {
+          "mean": 40.809,
+          "std": 6.831,
+          "median": 40.0,
+          "p25": 40.0,
+          "p75": 40.0
+        },
+        "true_positive": {
+          "mean": 53.12,
+          "std": 13.106,
+          "median": 50.0,
+          "p25": 40.0,
+          "p75": 60.0
+        }
+      },
+      "map": {
+        "true_negative": {
+          "mean": 89.291,
+          "std": 6.745,
+          "median": 93.333,
+          "p25": 83.333,
+          "p75": 93.333
+        },
+        "false_positive": {
+          "mean": 101.219,
+          "std": 9.172,
+          "median": 100.0,
+          "p25": 93.333,
+          "p75": 106.667
+        },
+        "false_negative": {
+          "mean": 91.089,
+          "std": 5.673,
+          "median": 93.333,
+          "p25": 90.0,
+          "p75": 93.333
+        },
+        "true_positive": {
+          "mean": 105.387,
+          "std": 10.03,
+          "median": 106.667,
+          "p25": 96.667,
+          "p75": 110.0
+        }
+      }
+    },
+    "subgroup_error_breakdown": {
+      "age_group": {
+        "60+": {
+          "n_records": 1917,
+          "n_actual_positive": 1289,
+          "n_actual_negative": 628,
+          "true_positive": 1155,
+          "true_negative": 190,
+          "false_positive": 438,
+          "false_negative": 134,
+          "false_positive_rate": 0.69745,
+          "false_negative_rate": 0.10396,
+          "subgroup_error_rate": 0.29838
+        },
+        "50-54": {
+          "n_records": 2432,
+          "n_actual_positive": 1113,
+          "n_actual_negative": 1319,
+          "true_positive": 664,
+          "true_negative": 1105,
+          "false_positive": 214,
+          "false_negative": 449,
+          "false_positive_rate": 0.16224,
+          "false_negative_rate": 0.40341,
+          "subgroup_error_rate": 0.27262
+        },
+        "45-49": {
+          "n_records": 1786,
+          "n_actual_positive": 794,
+          "n_actual_negative": 992,
+          "true_positive": 463,
+          "true_negative": 876,
+          "false_positive": 116,
+          "false_negative": 331,
+          "false_positive_rate": 0.11694,
+          "false_negative_rate": 0.41688,
+          "subgroup_error_rate": 0.25028
+        },
+        "55-59": {
+          "n_records": 2789,
+          "n_actual_positive": 1568,
+          "n_actual_negative": 1221,
+          "true_positive": 1065,
+          "true_negative": 845,
+          "false_positive": 376,
+          "false_negative": 503,
+          "false_positive_rate": 0.30794,
+          "false_negative_rate": 0.32079,
+          "subgroup_error_rate": 0.31517
+        },
+        "<45": {
+          "n_records": 1576,
+          "n_actual_positive": 483,
+          "n_actual_negative": 1093,
+          "true_positive": 263,
+          "true_negative": 1036,
+          "false_positive": 57,
+          "false_negative": 220,
+          "false_positive_rate": 0.05215,
+          "false_negative_rate": 0.45549,
+          "subgroup_error_rate": 0.17576
+        }
+      },
+      "gender": {
+        "Gender 2 (Male)": {
+          "n_records": 3718,
+          "n_actual_positive": 1901,
+          "n_actual_negative": 1817,
+          "true_positive": 1315,
+          "true_negative": 1425,
+          "false_positive": 392,
+          "false_negative": 586,
+          "false_positive_rate": 0.21574,
+          "false_negative_rate": 0.30826,
+          "subgroup_error_rate": 0.26304
+        },
+        "Gender 1 (Female)": {
+          "n_records": 6782,
+          "n_actual_positive": 3346,
+          "n_actual_negative": 3436,
+          "true_positive": 2295,
+          "true_negative": 2627,
+          "false_positive": 809,
+          "false_negative": 1051,
+          "false_positive_rate": 0.23545,
+          "false_negative_rate": 0.31411,
+          "subgroup_error_rate": 0.27426
+        }
+      },
+      "cholesterol": {
+        "Cholesterol 1 (Normal)": {
+          "n_records": 7927,
+          "n_actual_positive": 3482,
+          "n_actual_negative": 4445,
+          "true_positive": 2067,
+          "true_negative": 3701,
+          "false_positive": 744,
+          "false_negative": 1415,
+          "false_positive_rate": 0.16738,
+          "false_negative_rate": 0.40638,
+          "subgroup_error_rate": 0.27236
+        },
+        "Cholesterol 2 (Above)": {
+          "n_records": 1368,
+          "n_actual_positive": 841,
+          "n_actual_negative": 527,
+          "true_positive": 639,
+          "true_negative": 322,
+          "false_positive": 205,
+          "false_negative": 202,
+          "false_positive_rate": 0.38899,
+          "false_negative_rate": 0.24019,
+          "subgroup_error_rate": 0.29751
+        },
+        "Cholesterol 3 (Well Above)": {
+          "n_records": 1205,
+          "n_actual_positive": 924,
+          "n_actual_negative": 281,
+          "true_positive": 904,
+          "true_negative": 29,
+          "false_positive": 252,
+          "false_negative": 20,
+          "false_positive_rate": 0.8968,
+          "false_negative_rate": 0.02165,
+          "subgroup_error_rate": 0.22573
+        }
+      },
+      "gluc": {
+        "Glucose 2 (Above)": {
+          "n_records": 797,
+          "n_actual_positive": 480,
+          "n_actual_negative": 317,
+          "true_positive": 352,
+          "true_negative": 207,
+          "false_positive": 110,
+          "false_negative": 128,
+          "false_positive_rate": 0.347,
+          "false_negative_rate": 0.26667,
+          "subgroup_error_rate": 0.29862
+        },
+        "Glucose 1 (Normal)": {
+          "n_records": 8941,
+          "n_actual_positive": 4290,
+          "n_actual_negative": 4651,
+          "true_positive": 2845,
+          "true_negative": 3735,
+          "false_positive": 916,
+          "false_negative": 1445,
+          "false_positive_rate": 0.19695,
+          "false_negative_rate": 0.33683,
+          "subgroup_error_rate": 0.26406
+        },
+        "Glucose 3 (Well Above)": {
+          "n_records": 762,
+          "n_actual_positive": 477,
+          "n_actual_negative": 285,
+          "true_positive": 413,
+          "true_negative": 110,
+          "false_positive": 175,
+          "false_negative": 64,
+          "false_positive_rate": 0.61404,
+          "false_negative_rate": 0.13417,
+          "subgroup_error_rate": 0.31365
+        }
+      },
+      "sbp_tier": {
+        "SBP >=140 (Elevated/Hypertensive)": {
+          "n_records": 2753,
+          "n_actual_positive": 2300,
+          "n_actual_negative": 453,
+          "true_positive": 2300,
+          "true_negative": 0,
+          "false_positive": 453,
+          "false_negative": 0,
+          "false_positive_rate": 1.0,
+          "false_negative_rate": 0.0,
+          "subgroup_error_rate": 0.16455
+        },
+        "SBP 120-139": {
+          "n_records": 5821,
+          "n_actual_positive": 2532,
+          "n_actual_negative": 3289,
+          "true_positive": 1239,
+          "true_negative": 2573,
+          "false_positive": 716,
+          "false_negative": 1293,
+          "false_positive_rate": 0.2177,
+          "false_negative_rate": 0.51066,
+          "subgroup_error_rate": 0.34513
+        },
+        "SBP <120 (Optimal/Normal)": {
+          "n_records": 1926,
+          "n_actual_positive": 415,
+          "n_actual_negative": 1511,
+          "true_positive": 71,
+          "true_negative": 1479,
+          "false_positive": 32,
+          "false_negative": 344,
+          "false_positive_rate": 0.02118,
+          "false_negative_rate": 0.82892,
+          "subgroup_error_rate": 0.19522
+        }
+      }
+    }
+  },
+  "dataset_limitations_and_generalization_assessment": {
+    "study_design": "Single-dataset observational evaluation from Kaggle ($N = 70,000$); lacks multi-center clinical validation or prospective longitudinal outcome tracking.",
+    "selection_bias": "Screening-based clinical cohort with unknown referral filters; healthy user bias or regional clinical threshold differences may exist.",
+    "lifestyle_variables": "Self-reported categorical lifestyle factors (smoke, alco, active) without dosage, pack-years, frequency, or biochemical validation.",
+    "external_generalization": "External generalization has NOT been established. No multi-center external validation or prospective trial data exists.",
+    "geographic_and_ethnic_applicability": "The dataset reflects an unspecified European screening cohort. No evidence exists demonstrating generalizability to South Asian or Indian populations.",
+    "subgroup_sample_sizes": "Subgroups originate from the same single observational dataset split; smaller segments have wider estimation uncertainty.",
+    "clinical_disclaimer": "This model is an academic research prototype. It is NOT clinically validated, NOT diagnostic, and NOT intended for medical decision-making."
+  }
+}

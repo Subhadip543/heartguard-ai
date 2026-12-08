@@ -105,13 +105,13 @@ ml_cvd_70k/data/raw/*
 
 ml_cvd_70k/data/processed/*
 !ml_cvd_70k/data/processed/.gitkeep
+!ml_cvd_70k/data/processed/split_metadata.json
 
 # Exploratory notebooks (strictly excluded)
 ml_cvd_70k/notebooks/*
 
-# Evaluation reports, lockfiles, figures, and audit metrics (strictly excluded)
-ml_cvd_70k/reports/*
-!ml_cvd_70k/reports/.gitkeep
+# Internal test-evaluation lockfiles (reports and figures are tracked for academic review)
+ml_cvd_70k/reports/.test_*
 
 # Model artifacts: exclude training/baseline/calibrated models; track only frozen champion, metadata, and card
 ml_cvd_70k/models/*

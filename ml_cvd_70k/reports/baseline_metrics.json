@@ -1,0 +1,243 @@
+{
+  "metadata": {
+    "project": "HeartGuard AI",
+    "batch": "Batch 1: ML Baseline Training Pipeline",
+    "random_seed": 42,
+    "test_set_status": "Strictly held out / UNTOUCHED",
+    "disclaimer": "These models are for research and development purposes only. They are not clinically validated and not suitable for medical diagnosis."
+  },
+  "models": {
+    "Logistic Regression": {
+      "training": {
+        "split": "training",
+        "sample_count": 49000,
+        "class_0_count": 24515,
+        "class_1_count": 24485,
+        "accuracy": 0.724,
+        "precision": 0.7500570333531049,
+        "recall": 0.6713906473351031,
+        "f1_score": 0.7085470453859748,
+        "roc_auc": 0.7898618079448676,
+        "balanced_accuracy": 0.7239678099004702,
+        "confusion_matrix": {
+          "matrix": [
+            [
+              19037,
+              5478
+            ],
+            [
+              8046,
+              16439
+            ]
+          ],
+          "true_negatives": 19037,
+          "false_positives": 5478,
+          "false_negatives": 8046,
+          "true_positives": 16439
+        },
+        "classification_report": {
+          "No CVD (0)": {
+            "precision": 0.70291326662482,
+            "recall": 0.7765449724658372,
+            "f1-score": 0.7378968177061126,
+            "support": 24515.0
+          },
+          "CVD (1)": {
+            "precision": 0.7500570333531049,
+            "recall": 0.6713906473351031,
+            "f1-score": 0.7085470453859748,
+            "support": 24485.0
+          },
+          "accuracy": 0.724,
+          "macro avg": {
+            "precision": 0.7264851499889624,
+            "recall": 0.7239678099004702,
+            "f1-score": 0.7232219315460438,
+            "support": 49000.0
+          },
+          "weighted avg": {
+            "precision": 0.7264707182236375,
+            "recall": 0.724,
+            "f1-score": 0.7232309161702234,
+            "support": 49000.0
+          }
+        },
+        "classification_report_str": "              precision    recall  f1-score   support\n\n  No CVD (0)       0.70      0.78      0.74     24515\n     CVD (1)       0.75      0.67      0.71     24485\n\n    accuracy                           0.72     49000\n   macro avg       0.73      0.72      0.72     49000\nweighted avg       0.73      0.72      0.72     49000\n"
+      },
+      "validation": {
+        "split": "validation",
+        "sample_count": 10500,
+        "class_0_count": 5253,
+        "class_1_count": 5247,
+        "accuracy": 0.7186666666666667,
+        "precision": 0.7438842799404382,
+        "recall": 0.6664760815704212,
+        "f1_score": 0.7030558906312827,
+        "roc_auc": 0.7865468146547423,
+        "balanced_accuracy": 0.7186368605072742,
+        "confusion_matrix": {
+          "matrix": [
+            [
+              4049,
+              1204
+            ],
+            [
+              1750,
+              3497
+            ]
+          ],
+          "true_negatives": 4049,
+          "false_positives": 1204,
+          "false_negatives": 1750,
+          "true_positives": 3497
+        },
+        "classification_report": {
+          "No CVD (0)": {
+            "precision": 0.6982238316951198,
+            "recall": 0.7707976394441272,
+            "f1-score": 0.7327180600796236,
+            "support": 5253.0
+          },
+          "CVD (1)": {
+            "precision": 0.7438842799404382,
+            "recall": 0.6664760815704212,
+            "f1-score": 0.7030558906312827,
+            "support": 5247.0
+          },
+          "accuracy": 0.7186666666666667,
+          "macro avg": {
+            "precision": 0.7210540558177789,
+            "recall": 0.7186368605072742,
+            "f1-score": 0.7178869753554531,
+            "support": 10500.0
+          },
+          "weighted avg": {
+            "precision": 0.7210410099754232,
+            "recall": 0.7186666666666667,
+            "f1-score": 0.7178954502610098,
+            "support": 10500.0
+          }
+        },
+        "classification_report_str": "              precision    recall  f1-score   support\n\n  No CVD (0)       0.70      0.77      0.73      5253\n     CVD (1)       0.74      0.67      0.70      5247\n\n    accuracy                           0.72     10500\n   macro avg       0.72      0.72      0.72     10500\nweighted avg       0.72      0.72      0.72     10500\n"
+      }
+    },
+    "Random Forest": {
+      "training": {
+        "split": "training",
+        "sample_count": 49000,
+        "class_0_count": 24515,
+        "class_1_count": 24485,
+        "accuracy": 0.9998163265306123,
+        "precision": 0.999877460991749,
+        "recall": 0.9997549520114356,
+        "f1_score": 0.99981620274879,
+        "roc_auc": 0.9999998359016461,
+        "balanced_accuracy": 0.9998162889773679,
+        "confusion_matrix": {
+          "matrix": [
+            [
+              24512,
+              3
+            ],
+            [
+              6,
+              24479
+            ]
+          ],
+          "true_negatives": 24512,
+          "false_positives": 3,
+          "false_negatives": 6,
+          "true_positives": 24479
+        },
+        "classification_report": {
+          "No CVD (0)": {
+            "precision": 0.9997552818337548,
+            "recall": 0.9998776259433,
+            "f1-score": 0.9998164501458202,
+            "support": 24515.0
+          },
+          "CVD (1)": {
+            "precision": 0.999877460991749,
+            "recall": 0.9997549520114356,
+            "f1-score": 0.99981620274879,
+            "support": 24485.0
+          },
+          "accuracy": 0.9998163265306123,
+          "macro avg": {
+            "precision": 0.9998163714127519,
+            "recall": 0.9998162889773679,
+            "f1-score": 0.9998163264473051,
+            "support": 49000.0
+          },
+          "weighted avg": {
+            "precision": 0.9998163340109687,
+            "recall": 0.9998163265306123,
+            "f1-score": 0.999816326523039,
+            "support": 49000.0
+          }
+        },
+        "classification_report_str": "              precision    recall  f1-score   support\n\n  No CVD (0)       1.00      1.00      1.00     24515\n     CVD (1)       1.00      1.00      1.00     24485\n\n    accuracy                           1.00     49000\n   macro avg       1.00      1.00      1.00     49000\nweighted avg       1.00      1.00      1.00     49000\n"
+      },
+      "validation": {
+        "split": "validation",
+        "sample_count": 10500,
+        "class_0_count": 5253,
+        "class_1_count": 5247,
+        "accuracy": 0.7031428571428572,
+        "precision": 0.7077643386656263,
+        "recall": 0.6914427291785782,
+        "f1_score": 0.6995083389569073,
+        "roc_auc": 0.7661228624074653,
+        "balanced_accuracy": 0.7031361751737171,
+        "confusion_matrix": {
+          "matrix": [
+            [
+              3755,
+              1498
+            ],
+            [
+              1619,
+              3628
+            ]
+          ],
+          "true_negatives": 3755,
+          "false_positives": 1498,
+          "false_negatives": 1619,
+          "true_positives": 3628
+        },
+        "classification_report": {
+          "No CVD (0)": {
+            "precision": 0.6987346483066617,
+            "recall": 0.7148296211688558,
+            "f1-score": 0.7066905053166462,
+            "support": 5253.0
+          },
+          "CVD (1)": {
+            "precision": 0.7077643386656263,
+            "recall": 0.6914427291785782,
+            "f1-score": 0.6995083389569073,
+            "support": 5247.0
+          },
+          "accuracy": 0.7031428571428572,
+          "macro avg": {
+            "precision": 0.703249493486144,
+            "recall": 0.7031361751737171,
+            "f1-score": 0.7030994221367768,
+            "support": 10500.0
+          },
+          "weighted avg": {
+            "precision": 0.7032469135746128,
+            "recall": 0.7031428571428571,
+            "f1-score": 0.7031014741843081,
+            "support": 10500.0
+          }
+        },
+        "classification_report_str": "              precision    recall  f1-score   support\n\n  No CVD (0)       0.70      0.71      0.71      5253\n     CVD (1)       0.71      0.69      0.70      5247\n\n    accuracy                           0.70     10500\n   macro avg       0.70      0.70      0.70     10500\nweighted avg       0.70      0.70      0.70     10500\n"
+      }
+    }
+  },
+  "clinical_recall_analysis": {
+    "importance": "In cardiovascular disease screening, False Negatives (FN) represent missed cases where an individual with CVD is incorrectly classified as healthy. Positive-class recall (sensitivity) is therefore a critical clinical evaluation metric.",
+    "findings": "On the validation set, Random Forest achieved higher positive-class recall (0.6914) than Logistic Regression (0.6665), missing 1,619 cases vs 1,750 cases. However, Random Forest exhibited severe overfitting on training data (near 100% training metrics), whereas Logistic Regression showed strong generalization with virtually zero train-validation gap (Val ROC-AUC: 0.7865 vs RF Val ROC-AUC: 0.7661)."
+  }
+}

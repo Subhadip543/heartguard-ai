@@ -1,0 +1,43 @@
+experiment_name,feature_or_group,perturbation_type,n_evaluated,mean_prob_shift_signed,mean_abs_prob_change,median_abs_prob_change,max_abs_prob_change,prediction_flips_count,prediction_flip_rate,flips_0_to_1,flips_1_to_0
+Missing: age,age,single_feature_nan,10500,-0.0107,0.05922,0.03872,0.40992,858,0.08171,64,794
+Missing: gender,gender,single_feature_nan,10500,0.00143,0.00277,0.0,0.08911,75,0.00714,71,4
+Missing: height,height,single_feature_nan,10500,0.0021,0.00506,0.00096,0.11809,76,0.00724,59,17
+Missing: weight,weight,single_feature_nan,10500,-0.00231,0.01045,0.00472,0.15792,150,0.01429,21,129
+Missing: ap_hi,ap_hi,single_feature_nan,10500,-0.09572,0.10941,0.02224,0.69468,1993,0.18981,59,1934
+Missing: ap_lo,ap_lo,single_feature_nan,10500,3e-05,0.00091,0.0,0.13948,7,0.00067,2,5
+Missing: cholesterol,cholesterol,single_feature_nan,10500,-0.02523,0.02535,0.0,0.58335,472,0.04495,1,471
+Missing: gluc,gluc,single_feature_nan,10500,0.0042,0.00525,0.0,0.21026,56,0.00533,52,4
+Missing: smoke,smoke,single_feature_nan,10500,0.00219,0.0022,0.0,0.19043,42,0.004,42,0
+Missing: alco,alco,single_feature_nan,10500,0.00159,0.00167,0.0,0.13615,30,0.00286,30,0
+Missing: active,active,single_feature_nan,10500,-0.00604,0.00615,0.0,0.14281,143,0.01362,0,143
+Missing: bmi,bmi,single_feature_nan,10500,-0.00264,0.01552,0.00533,0.23869,274,0.0261,94,180
+Missing: pulse_pressure,pulse_pressure,single_feature_nan,10500,0.00035,0.00341,0.0,0.08035,100,0.00952,100,0
+Missing: map,map,single_feature_nan,10500,0.00011,0.02528,0.01219,0.28089,270,0.02571,119,151
+Missing All Blood Pressure,blood_pressure_group,grouped_feature_nan,10500,-0.09331,0.13082,0.05949,0.78287,2271,0.21629,174,2097
+Missing All Anthropometrics,anthropometric_group,grouped_feature_nan,10500,0.00041,0.0253,0.01239,0.2967,356,0.0339,141,215
+Missing All Lifestyle Flags,lifestyle_group,grouped_feature_nan,10500,-0.00212,0.00936,0.0,0.19881,203,0.01933,64,139
+Missing All Lab Measurements,lab_group,grouped_feature_nan,10500,-0.02435,0.02642,0.0,0.58335,473,0.04505,4,469
+"ap_hi = 90 mmHg (1st percentile, derived recomputed)",ap_hi,percentile_replacement,10500,-0.21007,0.21031,0.14115,0.82092,3535,0.33667,0,3535
+"ap_hi = 110 mmHg (5th percentile, derived recomputed)",ap_hi,percentile_replacement,10500,-0.15668,0.16078,0.08232,0.805,2990,0.28476,8,2982
+"ap_hi = 160 mmHg (95th percentile, derived recomputed)",ap_hi,percentile_replacement,10500,0.3479,0.34861,0.38671,0.82433,5679,0.54086,5679,0
+"ap_hi = 180 mmHg (99th percentile, derived recomputed)",ap_hi,percentile_replacement,10500,0.34537,0.34621,0.37979,0.81597,5688,0.54171,5688,0
+age = 40.0 years (5th percentile),age,percentile_replacement,10500,-0.12902,0.13378,0.11259,0.59843,1316,0.12533,2,1314
+age = 64.0 years (95th percentile),age,percentile_replacement,10500,0.15175,0.15456,0.13867,0.57353,4203,0.40029,4202,1
+"weight = 55.0 kg (5th percentile, derived recomputed)",weight,percentile_replacement,10500,-0.04209,0.04934,0.03584,0.38308,631,0.0601,37,594
+"weight = 100.0 kg (95th percentile, derived recomputed)",weight,percentile_replacement,10500,0.05776,0.06183,0.04471,0.40137,1256,0.11962,1238,18
+"SBP +10 mmHg (Shift Up, derived recomputed)",ap_hi,additive_shift,10500,0.09998,0.10112,0.07263,0.56317,1520,0.14476,1520,0
+"SBP -10 mmHg (Shift Down, derived recomputed)",ap_hi,additive_shift,10500,-0.07986,0.08068,0.05847,0.51077,1172,0.11162,0,1172
+Age +5.0 Years (Shift Up),age,additive_shift,10500,0.05565,0.05921,0.04532,0.33366,1267,0.12067,1250,17
+Age -5.0 Years (Shift Down),age,additive_shift,10500,-0.04574,0.05189,0.03876,0.27771,781,0.07438,42,739
+"Weight +10.0 kg (Shift Up, derived recomputed)",weight,additive_shift,10500,0.02192,0.02497,0.01621,0.27425,382,0.03638,374,8
+"Weight -10.0 kg (Shift Down, derived recomputed)",weight,additive_shift,10500,-0.02902,0.03249,0.02198,0.28666,411,0.03914,11,400
+Cholesterol forced to 1 (Normal),cholesterol,categorical_override,10500,-0.02523,0.02535,0.0,0.58335,472,0.04495,1,471
+Cholesterol forced to 3 (Well Above),cholesterol,categorical_override,10500,0.21867,0.21877,0.25275,0.57172,4739,0.45133,4739,0
+Glucose forced to 1 (Normal),gluc,categorical_override,10500,0.0042,0.00525,0.0,0.21026,56,0.00533,52,4
+Glucose forced to 3 (Well Above),gluc,categorical_override,10500,-0.00927,0.0205,0.00824,0.22094,112,0.01067,15,97
+Invert Activity Status (0 <-> 1),active,binary_toggle,10500,0.01725,0.02999,0.02466,0.14422,656,0.06248,513,143
+Invert Smoking Status (0 <-> 1),smoke,binary_toggle,10500,-0.02336,0.02791,0.01779,0.20611,489,0.04657,42,447
+Invert Alcohol Status (0 <-> 1),alco,binary_toggle,10500,-0.02601,0.03041,0.02767,0.13615,482,0.0459,37,445
+"Inverted Blood Pressure (SBP <-> DBP, derived recomputed)",blood_pressure_inversion,stress_test_inverted_bp_recomputed,10500,-0.10804,0.13302,0.04599,0.7427,2475,0.23571,109,2366
+Inverted BP via clean_measurements() [Invalidated to NaN],blood_pressure_preprocessing_path,stress_test_clean_measurements_path,10500,-0.09331,0.13082,0.05949,0.78287,2271,0.21629,174,2097
+"Extreme SBP Input (ap_hi = 300 mmHg, derived recomputed)",ap_hi,stress_test_extreme_value,10500,0.34275,0.34679,0.38065,0.8118,5688,0.54171,5688,0

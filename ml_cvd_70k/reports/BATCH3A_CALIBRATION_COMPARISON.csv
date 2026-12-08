@@ -1,0 +1,4 @@
+Model,Brier Score,Log Loss,ROC-AUC,ECE (Uniform 10-bin),ECE (Quantile 10-bin),Calibration Intercept,Calibration Slope,Val Accuracy (0.50),Val Recall (0.50),Val Precision (0.50),Val F1 (0.50),Val Accuracy (0.40),Val Recall (0.40),Val Precision (0.40),Val F1 (0.40)
+HistGradientBoosting (Uncalibrated),0.18283,0.546,0.79721,0.00872,0.00509,0.00261,1.00491,0.7297,0.688,0.7504,0.7178,0.7201,0.7934,0.6918,0.7391
+HistGradientBoosting (Sigmoid Calibrated),0.18284,0.54606,0.7969,0.00592,0.0089,0.00085,0.99612,0.7284,0.6903,0.747,0.7175,0.7205,0.7871,0.6944,0.7378
+HistGradientBoosting (Isotonic Calibrated),0.18289,0.54636,0.79702,0.00644,0.00762,0.0008,0.98257,0.7277,0.6913,0.7454,0.7173,0.7198,0.7862,0.6939,0.7371

@@ -1,0 +1,29 @@
+{
+  "total_records": 70000,
+  "random_state": 42,
+  "train_samples": 49000,
+  "train_class_0": 24515,
+  "train_class_1": 24485,
+  "val_samples": 10500,
+  "val_class_0": 5253,
+  "val_class_1": 5247,
+  "test_samples": 10500,
+  "test_class_0": 5253,
+  "test_class_1": 5247,
+  "features": [
+    "age",
+    "gender",
+    "height",
+    "weight",
+    "ap_hi",
+    "ap_lo",
+    "cholesterol",
+    "gluc",
+    "smoke",
+    "alco",
+    "active",
+    "bmi",
+    "pulse_pressure",
+    "map"
+  ]
+}

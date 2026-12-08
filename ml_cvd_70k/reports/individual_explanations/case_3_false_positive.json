@@ -1,0 +1,138 @@
+{
+  "case_identifier": "false_positive",
+  "case_description": "False Positive (Class 1 Prediction for Actual Class 0)",
+  "selection_rationale": "Highest predicted probability for positive class among records with actual dataset label cardio=0 (model prediction diverges from dataset ground truth).",
+  "dataset_reference": {
+    "original_row_index": 25150,
+    "validation_row_offset": 7350
+  },
+  "model_predictions": {
+    "true_class_label": 0,
+    "predicted_class_threshold_050": 1,
+    "predicted_probability": 0.92753,
+    "reconstructed_probability": 0.92753,
+    "decision_function_log_odds": 2.54932,
+    "base_value_log_odds": 0.00857,
+    "base_value_probability": 0.50214
+  },
+  "top_model_output_increasing_features": [
+    {
+      "feature": "ap_hi",
+      "feature_value": 160.0,
+      "shap_value_log_odds": 0.89324,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "cholesterol",
+      "feature_value": 3.0,
+      "shap_value_log_odds": 0.5774,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "age",
+      "feature_value": 63.397672826830934,
+      "shap_value_log_odds": 0.47278,
+      "direction": "model_output_increasing"
+    }
+  ],
+  "top_model_output_decreasing_features": [
+    {
+      "feature": "active",
+      "feature_value": 1.0,
+      "shap_value_log_odds": -0.01111,
+      "direction": "model_output_decreasing"
+    }
+  ],
+  "all_feature_attributions": [
+    {
+      "feature": "ap_hi",
+      "feature_value": 160.0,
+      "shap_value_log_odds": 0.89324,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "cholesterol",
+      "feature_value": 3.0,
+      "shap_value_log_odds": 0.5774,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "age",
+      "feature_value": 63.397672826830934,
+      "shap_value_log_odds": 0.47278,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "map",
+      "feature_value": 120.0,
+      "shap_value_log_odds": 0.15735,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "weight",
+      "feature_value": 58.0,
+      "shap_value_log_odds": 0.14372,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "height",
+      "feature_value": 147.0,
+      "shap_value_log_odds": 0.13273,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "bmi",
+      "feature_value": 26.84066824008515,
+      "shap_value_log_odds": 0.07858,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "gluc",
+      "feature_value": 2.0,
+      "shap_value_log_odds": 0.03374,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "gender (male=1)",
+      "feature_value": 0.0,
+      "shap_value_log_odds": 0.0281,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "pulse_pressure",
+      "feature_value": 60.0,
+      "shap_value_log_odds": 0.0202,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "active",
+      "feature_value": 1.0,
+      "shap_value_log_odds": -0.01111,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "smoke",
+      "feature_value": 0.0,
+      "shap_value_log_odds": 0.00667,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "alco",
+      "feature_value": 0.0,
+      "shap_value_log_odds": 0.00526,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "ap_lo",
+      "feature_value": 100.0,
+      "shap_value_log_odds": 0.00209,
+      "direction": "model_output_increasing"
+    }
+  ],
+  "limitations_and_interpretation": {
+    "attribution_space": "SHAP values represent additive feature contributions to model output in log-odds space, not linear probability increments.",
+    "dataset_label_context": "A false positive indicates the model predicted the positive class for a record whose actual dataset label is cardio=0. It reflects the model's reliance on common positive-contributing covariates rather than latent disease detection.",
+    "causal_disclaimer": "These values quantify model feature importance for this dataset label and do NOT represent biological causation, clinical risk validation, or medical diagnosis.",
+    "correlation_disclaimer": "Shared attribution between correlated features (e.g., ap_hi and map) reflects tree splitting choices in the trained ensemble."
+  }
+}

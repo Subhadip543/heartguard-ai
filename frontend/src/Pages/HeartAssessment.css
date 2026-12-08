@@ -348,6 +348,13 @@
   line-height: 1.35;
 }
 
+.lab-category-indicator {
+  color: var(--accent-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 .form-group.has-error input,
 .form-group.has-error select {
   border-color: var(--error);

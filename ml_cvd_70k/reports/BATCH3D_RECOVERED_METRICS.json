@@ -1,0 +1,166 @@
+{
+  "execution_id": "7bf07a6c-8e77-42e9-a6b1-ff23f7072939",
+  "sample_size": 10500,
+  "class_0_count": 5253,
+  "class_1_count": 5247,
+  "prevalence": 0.4997142857142857,
+  "decision_threshold": 0.5,
+  "primary_metrics": {
+    "roc_auc": 0.79288,
+    "pr_auc": 0.77824,
+    "accuracy": 0.72771,
+    "balanced_accuracy": 0.72769,
+    "precision": 0.75031,
+    "recall": 0.6821,
+    "specificity": 0.77327,
+    "f1_score": 0.71459,
+    "brier_score": 0.18435,
+    "log_loss": 0.55007
+  },
+  "confidence_intervals_95": {
+    "roc_auc": [
+      0.78421,
+      0.80157
+    ],
+    "pr_auc": [
+      0.76614,
+      0.79035
+    ],
+    "accuracy": [
+      0.71905,
+      0.7362
+    ],
+    "balanced_accuracy": [
+      0.71894,
+      0.73626
+    ],
+    "precision": [
+      0.73888,
+      0.76267
+    ],
+    "recall": [
+      0.66877,
+      0.69564
+    ],
+    "specificity": [
+      0.76255,
+      0.78498
+    ],
+    "f1_score": [
+      0.70399,
+      0.72495
+    ],
+    "brier_score": [
+      0.18062,
+      0.1882
+    ],
+    "log_loss": [
+      0.54119,
+      0.55919
+    ]
+  },
+  "bootstrap_accounting": {
+    "requested_replicates": 1000,
+    "max_attempts": 1200,
+    "valid_replicates_collected": 1000,
+    "invalid_discards": 0,
+    "status": "available"
+  },
+  "validation_vs_test_differences": {
+    "delta_roc_auc": {
+      "observed_delta": -0.00433,
+      "ci_lower": -0.01584,
+      "ci_upper": 0.00734,
+      "spans_zero": true
+    },
+    "delta_pr_auc": {
+      "observed_delta": -0.00646,
+      "ci_lower": -0.0248,
+      "ci_upper": 0.01094,
+      "spans_zero": true
+    },
+    "delta_accuracy": {
+      "observed_delta": -0.002,
+      "ci_lower": -0.014,
+      "ci_upper": 0.00981,
+      "spans_zero": true
+    },
+    "delta_balanced_accuracy": {
+      "observed_delta": -0.002,
+      "ci_lower": -0.0141,
+      "ci_upper": 0.01021,
+      "spans_zero": true
+    },
+    "delta_precision": {
+      "observed_delta": -5e-05,
+      "ci_lower": -0.01672,
+      "ci_upper": 0.01852,
+      "spans_zero": true
+    },
+    "delta_recall": {
+      "observed_delta": -0.00591,
+      "ci_lower": -0.02385,
+      "ci_upper": 0.01263,
+      "spans_zero": true
+    },
+    "delta_specificity": {
+      "observed_delta": 0.0019,
+      "ci_lower": -0.01453,
+      "ci_upper": 0.01838,
+      "spans_zero": true
+    },
+    "delta_f1_score": {
+      "observed_delta": -0.00325,
+      "ci_lower": -0.01743,
+      "ci_upper": 0.0119,
+      "spans_zero": true
+    },
+    "delta_brier_score": {
+      "observed_delta": 0.00151,
+      "ci_lower": -0.00365,
+      "ci_upper": 0.0066,
+      "spans_zero": true
+    },
+    "delta_log_loss": {
+      "observed_delta": 0.00407,
+      "ci_lower": -0.00828,
+      "ci_upper": 0.0162,
+      "spans_zero": true
+    }
+  },
+  "calibration_assessment": {
+    "calibration_slope": 0.99667,
+    "calibration_intercept_joint": -0.00122,
+    "calibration_in_the_large": -0.00112,
+    "ece_quantile_10": 0.00682,
+    "mce_quantile_10": 0.015
+  },
+  "confusion_matrix_at_050": {
+    "tn": 4062,
+    "fp": 1191,
+    "fn": 1668,
+    "tp": 3579
+  },
+  "classification_derived_indicators": {
+    "false_positive_rate": 0.22672758423757852,
+    "false_negative_rate": 0.31789594053744996,
+    "true_positive_rate": 0.68210405946255,
+    "true_negative_rate": 0.7732724157624215,
+    "classification_positive_likelihood_ratio": 3.00847407586631,
+    "classification_negative_likelihood_ratio": 0.4111047207393463,
+    "classification_odds_ratio": 7.31802366670895
+  },
+  "subgroup_analysis": {
+    "note": "Per-slice numerical breakdowns were not logged line-by-line prior to exception and were discarded during staging abort."
+  },
+  "unavailable_artifacts": [
+    "BATCH3D_CONFUSION_MATRIX.png (Deleted during staging abort)",
+    "BATCH3D_ROC_CURVE.png (Deleted during staging abort)",
+    "BATCH3D_PR_CURVE.png (Deleted during staging abort)",
+    "BATCH3D_CALIBRATION_CURVE.png (Deleted during staging abort)",
+    "BATCH3D_SUBGROUP_COMPARISON.png (Deleted during staging abort)",
+    "Per-slice subgroup test breakdown CSV (Deleted during staging abort)"
+  ],
+  "report_recovery_operation_id": "report-recovery-1bf9147b-b071-45f1-84ee-330fe657e330",
+  "recovered_at": "2026-11-24 20:53:38 IST"
+}

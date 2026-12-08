@@ -1,0 +1,150 @@
+{
+  "case_identifier": "true_negative",
+  "case_description": "True Negative (Class 0 Agreement at Threshold 0.50)",
+  "selection_rationale": "Lowest predicted probability for positive class among records with actual dataset label cardio=0.",
+  "dataset_reference": {
+    "original_row_index": 19918,
+    "validation_row_offset": 10037
+  },
+  "model_predictions": {
+    "true_class_label": 0,
+    "predicted_class_threshold_050": 0,
+    "predicted_probability": 0.02337,
+    "reconstructed_probability": 0.02337,
+    "decision_function_log_odds": -3.73273,
+    "base_value_log_odds": 0.00857,
+    "base_value_probability": 0.50214
+  },
+  "top_model_output_increasing_features": [
+    {
+      "feature": "smoke",
+      "feature_value": 0.0,
+      "shap_value_log_odds": 0.01095,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "alco",
+      "feature_value": 0.0,
+      "shap_value_log_odds": 0.00705,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "gender (male=1)",
+      "feature_value": 0.0,
+      "shap_value_log_odds": 0.00422,
+      "direction": "model_output_increasing"
+    }
+  ],
+  "top_model_output_decreasing_features": [
+    {
+      "feature": "ap_hi",
+      "feature_value": 90.0,
+      "shap_value_log_odds": -1.27336,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "age",
+      "feature_value": 40.68720054757016,
+      "shap_value_log_odds": -1.03866,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "map",
+      "feature_value": 70.0,
+      "shap_value_log_odds": -0.3786,
+      "direction": "model_output_decreasing"
+    }
+  ],
+  "all_feature_attributions": [
+    {
+      "feature": "ap_hi",
+      "feature_value": 90.0,
+      "shap_value_log_odds": -1.27336,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "age",
+      "feature_value": 40.68720054757016,
+      "shap_value_log_odds": -1.03866,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "map",
+      "feature_value": 70.0,
+      "shap_value_log_odds": -0.3786,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "weight",
+      "feature_value": 50.0,
+      "shap_value_log_odds": -0.37592,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "bmi",
+      "feature_value": 18.590124925639504,
+      "shap_value_log_odds": -0.36907,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "cholesterol",
+      "feature_value": 1.0,
+      "shap_value_log_odds": -0.13523,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "height",
+      "feature_value": 164.0,
+      "shap_value_log_odds": -0.07544,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "ap_lo",
+      "feature_value": 60.0,
+      "shap_value_log_odds": -0.05394,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "pulse_pressure",
+      "feature_value": 30.0,
+      "shap_value_log_odds": -0.04071,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "active",
+      "feature_value": 1.0,
+      "shap_value_log_odds": -0.016,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "smoke",
+      "feature_value": 0.0,
+      "shap_value_log_odds": 0.01095,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "alco",
+      "feature_value": 0.0,
+      "shap_value_log_odds": 0.00705,
+      "direction": "model_output_increasing"
+    },
+    {
+      "feature": "gluc",
+      "feature_value": 1.0,
+      "shap_value_log_odds": -0.00659,
+      "direction": "model_output_decreasing"
+    },
+    {
+      "feature": "gender (male=1)",
+      "feature_value": 0.0,
+      "shap_value_log_odds": 0.00422,
+      "direction": "model_output_increasing"
+    }
+  ],
+  "limitations_and_interpretation": {
+    "attribution_space": "SHAP values represent additive feature contributions to model output in log-odds space, not linear probability increments.",
+    "dataset_label_context": "A true negative indicates agreement between the model prediction (p < 0.50) and dataset ground truth label cardio=0, driven by aligned negative model-output contributions.",
+    "causal_disclaimer": "These values quantify model feature importance for this dataset label and do NOT represent biological causation, clinical risk validation, or medical diagnosis.",
+    "correlation_disclaimer": "Shared attribution between correlated features (e.g., ap_hi and map) reflects tree splitting choices in the trained ensemble."
+  }
+}

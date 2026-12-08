@@ -1,0 +1,5 @@
+Model,Dataset,Accuracy,Precision,Recall (Sensitivity),F1-Score,ROC-AUC,Balanced Accuracy,True Positives (TP),False Negatives (FN),True Negatives (TN),False Positives (FP)
+Logistic Regression,Training,0.724,0.7501,0.6714,0.7085,0.7899,0.724,16439,8046,19037,5478
+Logistic Regression,Validation,0.7187,0.7439,0.6665,0.7031,0.7865,0.7186,3497,1750,4049,1204
+Random Forest,Training,0.9998,0.9999,0.9998,0.9998,1.0,0.9998,24479,6,24512,3
+Random Forest,Validation,0.7031,0.7078,0.6914,0.6995,0.7661,0.7031,3628,1619,3755,1498

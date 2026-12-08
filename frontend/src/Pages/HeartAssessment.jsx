@@ -17,6 +17,12 @@ import {
   predictCvdGuest,
 } from "../api/cvdClient";
 import "./HeartAssessment.css";
+import {
+  CHOLESTEROL_BOUNDS,
+  GLUCOSE_BOUNDS,
+  interpretCholesterol,
+  interpretGlucose,
+} from "../utils/labInterpretation";
 
 const INITIAL_FORM_STATE = {
   age: "",
@@ -89,6 +95,9 @@ export default function HeartAssessment() {
 
   const isAuthenticated = Boolean(getAuthToken());
 
+  const cholesterolInterpretation = interpretCholesterol(formData.cholesterol);
+  const glucoseInterpretation = interpretGlucose(formData.gluc);
+
   const stepOneDone = Boolean(
     String(formData.age).trim() && String(formData.gender).trim()
   );
@@ -99,8 +108,8 @@ export default function HeartAssessment() {
       String(formData.ap_lo).trim()
   );
   const stepThreeDone = Boolean(
-    String(formData.cholesterol).trim() &&
-      String(formData.gluc).trim() &&
+    cholesterolInterpretation.status === "valid" &&
+      glucoseInterpretation.status === "valid" &&
       String(formData.smoke).trim() !== "" &&
       String(formData.alco).trim() !== "" &&
       String(formData.active).trim() !== ""
@@ -164,14 +173,14 @@ export default function HeartAssessment() {
       nextFieldErrors.ap_lo = "Diastolic BP must be lower than Systolic BP.";
     }
 
-    const cholesterol = Number.parseInt(formData.cholesterol, 10);
-    if (![1, 2, 3].includes(cholesterol)) {
-      nextFieldErrors.cholesterol = "Select cholesterol level.";
+    const cholesterolResult = interpretCholesterol(formData.cholesterol);
+    if (cholesterolResult.status !== "valid") {
+      nextFieldErrors.cholesterol = cholesterolResult.error;
     }
 
-    const gluc = Number.parseInt(formData.gluc, 10);
-    if (![1, 2, 3].includes(gluc)) {
-      nextFieldErrors.gluc = "Select glucose level.";
+    const glucResult = interpretGlucose(formData.gluc);
+    if (glucResult.status !== "valid") {
+      nextFieldErrors.gluc = glucResult.error;
     }
 
     const smoke = Number.parseInt(formData.smoke, 10);
@@ -205,8 +214,8 @@ export default function HeartAssessment() {
         weight: weightResult.value,
         ap_hi: apHiResult.value,
         ap_lo: apLoResult.value,
-        cholesterol,
-        gluc,
+        cholesterol: cholesterolResult.tier,
+        gluc: glucResult.tier,
         smoke,
         alco,
         active,
@@ -596,49 +605,69 @@ export default function HeartAssessment() {
               <div className="assessment-grid assessment-grid--labs">
                 <div className={`form-group ${fieldErrors.cholesterol ? "has-error" : ""}`}>
                   <label htmlFor="cholesterol">
-                    Cholesterol Level <span className="required-star">*</span>
+                    Total Cholesterol (mg/dL) <span className="required-star">*</span>
                   </label>
-                  <SelectControl
+                  <input
                     id="cholesterol"
                     name="cholesterol"
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    min={CHOLESTEROL_BOUNDS.min}
+                    max={CHOLESTEROL_BOUNDS.max}
                     value={formData.cholesterol}
                     onChange={handleChange}
-                    invalid={Boolean(fieldErrors.cholesterol)}
+                    placeholder="e.g. 185"
+                    aria-invalid={Boolean(fieldErrors.cholesterol)}
                     required
-                    placeholder="Select cholesterol level"
-                    ariaLabel="Cholesterol Level"
-                    options={[
-                      { value: "1", label: "Normal" },
-                      { value: "2", label: "Above Normal" },
-                      { value: "3", label: "Well Above Normal" },
-                    ]}
                   />
-                  {fieldErrors.cholesterol && (
-                    <small className="field-error" role="alert">{fieldErrors.cholesterol}</small>
+                  {cholesterolInterpretation.status === "valid" && (
+                    <small className="lab-category-indicator">
+                      {cholesterolInterpretation.categoryLabel} · Model category {cholesterolInterpretation.tier}
+                    </small>
+                  )}
+                  {(fieldErrors.cholesterol ||
+                    (cholesterolInterpretation.status === "below_normal"
+                      ? cholesterolInterpretation.error
+                      : null)) && (
+                    <small className="field-error" role="alert">
+                      {fieldErrors.cholesterol || cholesterolInterpretation.error}
+                    </small>
                   )}
                 </div>
 
                 <div className={`form-group ${fieldErrors.gluc ? "has-error" : ""}`}>
                   <label htmlFor="gluc">
-                    Glucose Level <span className="required-star">*</span>
+                    Blood Glucose (mg/dL) <span className="required-star">*</span>
                   </label>
-                  <SelectControl
+                  <input
                     id="gluc"
                     name="gluc"
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    min={GLUCOSE_BOUNDS.min}
+                    max={GLUCOSE_BOUNDS.max}
                     value={formData.gluc}
                     onChange={handleChange}
-                    invalid={Boolean(fieldErrors.gluc)}
+                    placeholder="e.g. 92"
+                    aria-invalid={Boolean(
+                      fieldErrors.gluc || glucoseInterpretation.status === "below_normal"
+                    )}
                     required
-                    placeholder="Select glucose level"
-                    ariaLabel="Glucose Level"
-                    options={[
-                      { value: "1", label: "Normal" },
-                      { value: "2", label: "Above Normal" },
-                      { value: "3", label: "Well Above Normal" },
-                    ]}
                   />
-                  {fieldErrors.gluc && (
-                    <small className="field-error" role="alert">{fieldErrors.gluc}</small>
+                  {glucoseInterpretation.status === "valid" && (
+                    <small className="lab-category-indicator">
+                      {glucoseInterpretation.categoryLabel} · Model category {glucoseInterpretation.tier}
+                    </small>
+                  )}
+                  {(fieldErrors.gluc ||
+                    (glucoseInterpretation.status === "below_normal"
+                      ? glucoseInterpretation.error
+                      : null)) && (
+                    <small className="field-error" role="alert">
+                      {fieldErrors.gluc || glucoseInterpretation.error}
+                    </small>
                   )}
                 </div>
 
